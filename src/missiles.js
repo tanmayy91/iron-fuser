@@ -16,7 +16,7 @@ export function guidedMissiles(scene, trace, impact, {capacity=8,speed=155,turnR
     const body=new T.Mesh(bodyGeo,bodyMat);body.rotation.x=-Math.PI/2;mesh.add(body)
     const nose=new T.Mesh(noseGeo,noseMat);nose.rotation.x=-Math.PI/2;nose.position.z=-.29;mesh.add(nose)
     const flame=new T.Mesh(flameGeo,glowMat);flame.rotation.x=Math.PI/2;flame.position.z=.31;mesh.add(flame)
-    const light=new T.PointLight(0xff8a32,1.8,4);light.position.z=.42;mesh.add(light)
+    const halo=new T.Mesh(new T.SphereGeometry(.09,8,6),glowMat);halo.position.z=.26;mesh.add(halo)
     root.add(mesh);mesh.visible=false
     return {mesh,p:new T.Vector3(),v:new T.Vector3(),target:new T.Vector3(),age:0,damage:1,active:false}
   })

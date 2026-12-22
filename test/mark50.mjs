@@ -6,7 +6,7 @@ import {finishes,suits} from '../src/suits.js'
 const index=27,kit=suits[index]
 assert.equal(kit.title,'Mark 50')
 assert.equal(kit.spec,'Bleeding Edge nanotech')
-assert.equal(finishes.length,31)
+assert.equal(finishes.length,suits.length)
 assert.equal(suits[28].title,'Bleeding Edge')
 assert.equal(suits[28].nano,true)
 assert.equal(suits[29].title,'Mark 47')

@@ -172,9 +172,12 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
       change('dodge');cd.dodge=.82;sound.trick('dodge',dodgeSide);queued=false;return
     }
     if(k==='KeyK'&&free()){parry=.195;change('block');return}
-    if(k==='Minus'&&kit?.nano&&free()&&cd.sweep<=0){
-      change('sweep');cd.sweep=8.5;queued=false;sound.combat('charge')
-      notify(kit.title+'   /   Nanotech blades deployed',1.05);return
+    if(k==='Minus'&&kit?.nano){
+      if(cd.sweep>0){notify('Nanoblades   /   '+cd.sweep.toFixed(1)+'s',.8);return}
+      if(free()){
+        change('sweep');cd.sweep=8.5;queued=false;sound.combat('charge')
+        notify(kit.title+'   /   Nanotech blades deployed',1.05);return
+      }
     }
     if(k==='KeyJ'){
       if(free())jab()

@@ -41,7 +41,8 @@ const banks={
  ],
  nano:[
   ['KeyZ','Gun','gun','nanoGunSkill'],['KeyI','Rockets','rockets','nanoRocketSkill'],['Minus','Blades','blades','nanoBladeSkill'],
-  ['Digit8','Hammer','shock','nanoHammerSkill'],['Digit9','Shield','field','nanoShieldSkill'],['@tactics','Back','x']
+  ['Digit8','Hammer','shock','nanoHammerSkill'],['Digit9','Shield','field','nanoShieldSkill'],['Digit0','Crab','swarm','crabSkill'],
+  ['@tactics','Back','x'],['Equal','Displacer','core','dispSkill']
  ]
 }
 function interface33(){

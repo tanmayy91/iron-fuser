@@ -150,7 +150,51 @@ function mark50Modules({limbs,spine},modules,label='Mark 50',comic=false){
         rack.scale.setScalar(.08+.92*gain)
       }})
     }
+    if(side>0){
+      const displacer=new T.Group();displacer.name=label+' energy displacer'
+      const body=new T.Mesh(new T.CylinderGeometry(.082,.105,.38,10),red)
+      body.rotation.x=Math.PI/2;body.position.set(0,0,-.22);displacer.add(body)
+      const ring=new T.Mesh(new T.TorusGeometry(.092,.016,8,18),glow)
+      ring.position.set(0,0,-.39);displacer.add(ring)
+      for(const s of [-1,1]){
+        const prong=new T.Mesh(new T.BoxGeometry(.026,.042,.32),gold)
+        prong.position.set(s*.095,0,-.31);displacer.add(prong)
+      }
+      displacer.visible=false
+      modules.push({mesh:displacer,parent:limb.wrist,s:side,driver(_mesh,_side,k,state){
+        const gain=ease(state.displacer||0)
+        displacer.visible=gain>.015
+        displacer.position.set(0,-.02,-.05-.09*gain)
+        displacer.scale.setScalar(.15+.85*gain)
+        ring.rotation.z=k.t*12*gain
+      }})
+    }
   }
+  // Infinity War Mark 50 Crab Cannon: 4 articulated back-mounted repulsor pods.
+  const crab=new T.Group();crab.name=label+' crab cannon'
+  const pods=[]
+  for(const sx of [-1,1]){
+    for(const sy of [1,-1]){
+      const arm=new T.Group()
+      const strut=new T.Mesh(new T.BoxGeometry(.045,.28,.055),dark)
+      strut.position.set(0,.14,0);arm.add(strut)
+      const head=new T.Mesh(new T.CylinderGeometry(.048,.062,.24,10),red)
+      head.rotation.x=Math.PI/2;head.position.set(0,.28,-.09);arm.add(head)
+      const bore=new T.Mesh(new T.TorusGeometry(.046,.013,7,14),glow)
+      bore.position.set(0,.28,-.21);arm.add(bore)
+      arm.position.set(sx*.11,sy>0?.42:.25,.12)
+      crab.add(arm);pods.push({arm,sx,sy})
+    }
+  }
+  crab.visible=false
+  modules.push({mesh:crab,parent:spine,s:1,driver(_mesh,_side,_k,state){
+    const gain=ease(state.crabCannon||0)
+    crab.visible=gain>.015
+    for(const p of pods){
+      p.arm.rotation.set(-.18*gain,p.sx*.24*gain,-p.sx*(p.sy>0?.52:.98)*gain)
+      p.arm.scale.setScalar(.12+.88*gain)
+    }
+  }})
   // Mark 50's deployable flight vanes fold flush to the back when cruising.
   // They open only during a powered boost, then sweep aft as thrust rises.
   if(label==='Mark 50'){
@@ -294,6 +338,26 @@ export function rig30(id,{spine,limbs},{modules,mat,rgb}){
         const active=(state.shockCD>3.1||k.boost>.4||state.shieldLife>0)?1:0
         array.visible=active>0||!state.statue
         array.scale.setScalar(.85+.25*active)
+      }})
+    }
+  }
+  if(id===31){
+    // Starboost (Mark 39) twin sub-orbital dorsal booster pack.
+    const white=new T.MeshStandardMaterial({color:0xeef2f7,metalness:.55,roughness:.24})
+    const dark=new T.MeshStandardMaterial({color:0x1d2028,metalness:.75,roughness:.3})
+    const cyan=new T.MeshStandardMaterial({color:0x5be4ff,emissive:0x1b9ec8,emissiveIntensity:2.0,metalness:.3,roughness:.18})
+    for(const side of [-1,1]){
+      const pod=new T.Group();pod.name='Starboost sub-orbital thruster '+side
+      const hull=new T.Mesh(new T.CylinderGeometry(.075,.095,.54,12),white)
+      hull.position.set(side*.145,.34,.14);hull.rotation.x=-.14;pod.add(hull)
+      const nozzle=new T.Mesh(new T.CylinderGeometry(.082,.105,.12,12),dark)
+      nozzle.position.set(side*.145,.04,.18);nozzle.rotation.x=-.14;pod.add(nozzle)
+      const flame=new T.Mesh(new T.ConeGeometry(.078,.42,10),cyan)
+      flame.position.set(side*.145,-.21,.22);flame.rotation.x=Math.PI-.14;pod.add(flame)
+      modules.push({mesh:pod,parent:spine,s:side,driver(_mesh,_side,k,state){
+        const thrust=state.fly&&!state.showcase&&!state.statue?Math.max(0,k.boost||0):0
+        flame.visible=thrust>.06
+        flame.scale.set(1,0.4+1.35*thrust,1)
       }})
     }
   }
