@@ -18,11 +18,12 @@ export function arcs(scene,trace,impact){
   function launch(from,target,scale,color=0xff9d55){
     const s=pool.find(s=>!s.active)
     if(!s)return false
-    // Solve the launch velocity for the actual flight time. The previous
-    // implementation divided by both range and span, making long-range
-    // rockets crawl and expire before reaching the point they were aimed at.
+    // Solve the launch velocity for the actual flight time. Short/medium
+    // ranges keep the 92 m/s grenade arc while long-range shots fly faster
+    // so they reach distant targets before expiring.
     const range=from.distanceTo(target)
-    const span=T.MathUtils.clamp(range/245,.22,3.65)
+    const speed=range>190?245:92
+    const span=T.MathUtils.clamp(range/speed,.085,3.65)
     s.v.subVectors(target,from).multiplyScalar(1/span)
     s.v.y+=19*span // compensate for half of the 38 m/s² gravity step below
     s.p.copy(from);s.active=true

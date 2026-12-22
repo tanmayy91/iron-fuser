@@ -4,25 +4,25 @@ This source update preserves the in-progress changes already present in the supp
 
 ## Included suit work
 
-- Adds Mark 50 and comic-inspired Bleeding Edge as separate suit profiles (29 total suits).
+- Adds Mark 50, comic-inspired Bleeding Edge, Mark 47, and Mark 85 as separate suit profiles (31 total suits).
 - Adds physical extruded nanotech blades rather than beam-shaped sword effects.
 - Adds deployable nanoshield and nanohammer attachments.
 - Adds retractable wrist rotary gun and retractable rocket rack as independent skills; ordinary palm repulsors remain available.
 - Adds Mark 50 boost vanes that deploy only while powered flight boost is active and fold away when boost ends.
-- Removes the oversized shoulder shell and forearm cuff on the two nanotech suits for a cleaner silhouette.
+- Removes the oversized shoulder shell and forearm cuff on the nanotech suits for a cleaner silhouette.
 - Adds nanotech hardware profiles, suit colors, motion variation and runtime attachment cleanup when changing suits.
 
-## Controls (Mark 50 / Bleeding Edge only)
+## Controls (Mark 50 / Bleeding Edge / Mark 85)
 
 | Key | Ability |
 |---|---|
 | `Z` | Retractable rotary gun — sustained ballistic hitscan rounds with muzzle flashes and impact effects |
-| `/` | Retractable rocket pods — short salvo using the existing projectile simulation |
+| `I` | Retractable rocket pods — homing salvo using the guided missile simulation |
 | `-` | Physical nanotech blade melee sweep |
 | `8` | Nanohammer impact |
 | `9` | Nanoshield |
 
-The rocket key is `/` (`Slash`), deliberately avoiding `C` (descend) and `,` (settings shortcut).
+The rocket key is `I` (`KeyI`), while `Home` returns to Aegis Tower.
 
 ## Validation performed
 

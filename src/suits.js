@@ -89,8 +89,8 @@ const hardware={
   Comet:{throttle:7.8,run:5.4,sprint:9.45,tip:'Reach full thrust faster. Sprint speed is 25% lower.'},
   'Mark 50':{guard:.075,nano:true,tip:'- Nanotech blades · 8 Nanohammer · 9 Nanoshield. Boost deploys folding flight vanes.'},
   'Bleeding Edge':{guard:.065,nano:true,carry:.94,tip:'Comic Bleeding Edge nanotech armor. Adaptive weapons, enhanced flight and a stronger energy guard.'},
-  'Mark 47':{throttle:4.8,run:7.2,sprint:13.1,guard:.21,carry:.08,tip:'Modular combat armor. Faster response, efficient cruise and reinforced close-range plating.'},
-  'Mark 85':{guard:.11,nano:true,carry:.12,throttle:4.5,tip:'Endgame nanotech armor. Enhanced boost, adaptive weapons and reinforced energy shielding.'}
+  'Mark 47':{throttle:4.8,run:7.2,sprint:13.1,guard:.21,carry:.08,modularPod:true,tip:'Modular combat armor. Press I for quick twin micro-rockets, faster response, and reinforced plating.'},
+  'Mark 85':{guard:.095,nano:true,refocuser:true,carry:.12,throttle:4.5,tip:'Endgame nanotech armor. Dorsal Lightning Refocuser widens nanohammer shockwaves and boosts adaptive weapons.'}
 }
 export const suits=manifest.map(([title,spec,cruise,boost,damage,charge,jet],i)=>({
  title,spec,cruise,boost,damage,charge,jet,color:finishes[i][7],

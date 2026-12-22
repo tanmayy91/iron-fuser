@@ -112,6 +112,9 @@ body.overview .picker{left:50%}
 .equip :is(#coreSkill,#burst){margin-left:5px}
 .equip :is(#coreSkill,#swarmSkill,#burnSkill,#sweepSkill) svg{color:#ffce86}
  .equip :is(#fieldSkill,#tetherSkill) svg{color:#82e8fe}
+.equip .nano-skill svg{color:#7be9ff}
+.equip #nanoGunSkill{margin-left:5px}
+.equip>div[hidden]{display:none}
 .equip>div.hot{background:linear-gradient(#1b86a6df,#095877da);color:#e5feff;border-color:var(--cyan)}
 .equip>div.hot svg{color:inherit}
 #reticle{position:absolute;inset:50% auto auto 50%;width:24px;height:24px;transform:translate(-50%,-50%);border:1.5px solid #ffffffd0;border-top-color:transparent;border-bottom-color:transparent;border-radius:50%;filter:drop-shadow(0 1px 2px #071125)}

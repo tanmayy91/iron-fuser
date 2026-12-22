@@ -279,6 +279,23 @@ export function rig30(id,{spine,limbs},{modules,mat,rgb}){
     const keel=new T.Mesh(keelGeo,mat);keel.name=(id===30?'Mark 85':'Bleeding Edge')+' dorsal keel'
     keel.position.set(0,id===30?.39:.35,.145);keel.scale.set(id===30?1.16:1,id===30?1.12:1,id===30?1.08:1);keel.castShadow=true
     modules.push({mesh:keel,parent:spine,s:1,driver(_mesh,_side,k){keel.rotation.x=-.08-.12*(k.boost||0)}})
+    if(id===30){
+      const array=new T.Group();array.name='Mark 85 lightning refocuser'
+      const glow=new T.MeshStandardMaterial({color:0x7be9ff,emissive:0x2ea8d8,emissiveIntensity:1.7,metalness:.3,roughness:.18})
+      for(const side of [-1,1]){
+        for(let j=0;j<3;j++){
+          const fin=new T.Mesh(new T.BoxGeometry(.032,.16,.055),glow)
+          fin.position.set(side*(.085+j*.045),.42-j*.065,.135)
+          fin.rotation.z=-side*(.35+j*.14)
+          array.add(fin)
+        }
+      }
+      modules.push({mesh:array,parent:spine,s:1,driver(_mesh,_side,k,state){
+        const active=(state.shockCD>3.1||k.boost>.4||state.shieldLife>0)?1:0
+        array.visible=active>0||!state.statue
+        array.scale.setScalar(.85+.25*active)
+      }})
+    }
   }
   return modules
 }

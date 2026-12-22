@@ -37,7 +37,11 @@ const banks={
  tactics:[
   ['KeyI','Tower','home'],['KeyG','Pier'],['KeyT','Grab'],
   ['Tab','Focus','pulse'],['KeyL','Dodge'],['KeyJ','Strike'],
-  back,['KeyK','Guard','badge'],['KeyE','Dive']
+  back,['KeyK','Guard','badge'],['@nano','Nano','core']
+ ],
+ nano:[
+  ['KeyZ','Gun','gun','nanoGunSkill'],['KeyI','Rockets','rockets','nanoRocketSkill'],['Minus','Blades','blades','nanoBladeSkill'],
+  ['Digit8','Hammer','shock','nanoHammerSkill'],['Digit9','Shield','field','nanoShieldSkill'],['@tactics','Back','x']
  ]
 }
 function interface33(){
@@ -101,7 +105,7 @@ export function touch33({canvas,mode,aim,shoot,pause,riding,dead,options}){
  function bank(name){
    meters.disconnect()
    for(const el of panel.querySelectorAll('[data-bank]'))el.hidden=el.dataset.bank!==name
-   if(name==='skills'){
+   if(name==='skills'||name==='nano'){
      for(const [,src] of controls)meters.observe(src,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})
      refresh()
    }

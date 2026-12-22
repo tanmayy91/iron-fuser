@@ -9,7 +9,7 @@ const combo=['punch','cross','kick','uppercut']
 const names={somersault:'Jet rebound',sweep:'Solar sweep',chest:'Core burst',salvo:'Salvo',flame:'Fire jets',dodge:'Evade',backroll:'Back roll',parry:'Riposte',lift:'Lift',carry:'Carry',throw:'Throw',airdrop:'Air drop',block:'Guard',hurt:'Hit',uppercut:'Uppercut',cross:'Cross',punch:'Jab',kick:'Kick',ko:'Offline'}
 const moveSkills=['chest','salvo','flame','sweep']
 export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city,hero,pos,vel,heading,lateral,eye,pressed,breakAt,debris,kick,knocked,rebound,interceptHit,externalFight,externalRay,externalTarget}){
- const evadeDir=new V()
+ const evadeDir=new V(),tmpV=new V(),palmA=new V(),palmB=new V()
  let hp=100,elapsed=0,phase=0,action='idle',stance=0,dodgeSide=1,chain=0,chainLife=0,invuln=0,parry=0
  let age=0,attackDelivered=false,clears=0,target=null,focused=false,queued=false,bruised=0,comboBonus=0
  let carrying=false,launched=false,liftOrigin=new V(),cargoPos=new V(),cargoDir=new V(),spin=0,flight=0
@@ -174,7 +174,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
     if(k==='KeyK'&&free()){parry=.195;change('block');return}
     if(k==='Minus'&&kit?.nano&&free()&&cd.sweep<=0){
       change('sweep');cd.sweep=8.5;queued=false;sound.combat('charge')
-      notify('Mark 50   /   Nanotech blades deployed',1.05);return
+      notify(kit.title+'   /   Nanotech blades deployed',1.05);return
     }
     if(k==='KeyJ'){
       if(free())jab()
@@ -303,9 +303,10 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
     if(carrying){
        // Attach the chassis to the two palms after the skeletal pass. The
        // underbody sits about half a metre below the car object's centre.
-       const palms=hero.palms.map(p=>p.getWorldPosition(new V()))
-       const above=palms[0].clone().lerp(palms[1],.5)
-       above.y=Math.max(pos.y+2.67,Math.max(palms[0].y,palms[1].y)+.558)
+       hero.palms[0].getWorldPosition(palmA);hero.palms[1].getWorldPosition(palmB)
+       const palms=[palmA,palmB]
+       const above=tmpV.copy(palmA).lerp(palmB,.5)
+       above.y=Math.max(pos.y+2.67,Math.max(palmA.y,palmB.y)+.558)
        if(action==='lift')above.lerp(pos.clone().addScaledVector(up,3),1-T.MathUtils.smoothstep(phase,.48,.96))
        if(action==='lift'){
          const f=1-(1-phase)**3

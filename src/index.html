@@ -28,6 +28,9 @@
  <symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M3 21h18M5 17v-6m7 6V3m7 14V7" stroke-width="2.4"/></symbol>
  <symbol id="i-run" viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="m5 10 3-3 5 .8 3 4H21M13 8l-3.5 6L16 17v5M9 15l-2 4H2"/></symbol>
+ <symbol id="i-gun" viewBox="0 0 24 24"><path d="M3 10h14l4-2v4l-4 2H9l-2 5H4l2-5H3Z"/><path d="M17 9h5M17 12h5"/></symbol>
+ <symbol id="i-rockets" viewBox="0 0 24 24"><path d="M4 17 14 7l3-1-1 3L6 19Zm10-10 4-4m-9 9 4-4M3 12l4-4 3 1-4 4Z"/></symbol>
+ <symbol id="i-blades" viewBox="0 0 24 24"><path d="M4 20 19 3l-3 9-7 5-5 3Zm5-3 9-10"/></symbol>
 </defs></svg>
 <div id="vignette"></div><div id="flash"></div>
 <main id="menu">
@@ -60,6 +63,7 @@
   <div class="actions">
    <button id="start" disabled><span>Starting systems</span><small>Explore the city</small><i><svg aria-hidden="true"><use href="#i-flight"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
    <button id="patrol"><span>City patrol</span><small>Fight street gangs</small><i><svg aria-hidden="true"><use href="#i-badge"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+   <button id="arena"><span>Combat sim</span><small>Wave endurance</small><i><svg aria-hidden="true"><use href="#i-core"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
    <button id="invasion"><span>Invasion</span><small>Close the rift</small><i><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 20a9.5 9.5 0 1 1 10 0M5 12a7 7 0 1 1 14 0M12 9v13m-4-7 4-6 4 6"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
    <button id="course"><span>Gate run</span><small>Race the clock</small><i><svg aria-hidden="true"><use href="#i-gate"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
    <button id="pier"><span>Northstar Pier</span><small>Explore the rides</small><i><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="10" r="8"/><circle cx="12" cy="10" r="2"/><path d="M12 2v6m-7 6 5-3m4-2 5-3M5 6l5 3m4 2 5 3M6 22l6-10 6 10M5 22h14"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -78,7 +82,7 @@
  <section class="picker" aria-label="Equipped armor">
   <button id="prev" title="Previous armor" aria-label="Previous armor"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
   <div aria-live="polite">
-   <div id="suitLabel">01 / 28</div>
+   <div id="suitLabel">01 / 31</div>
    <strong id="suitName">Titan</strong>
    <div id="spec">Balanced</div>
   </div>
@@ -113,6 +117,11 @@
    <div id="tetherSkill" aria-label="Flux tether"><svg aria-hidden="true"><use href="#i-tether"/></svg><span>6</span></div>
    <div id="burst" aria-label="Shock wave"><svg aria-hidden="true"><use href="#i-shock"/></svg><span>Q</span></div>
    <div id="rift" aria-label="Fracture"><svg aria-hidden="true"><use href="#i-fracture"/></svg><span>X</span></div>
+   <div id="nanoGunSkill" class="nano-skill" hidden aria-label="Rotary gun"><svg aria-hidden="true"><use href="#i-gun"/></svg><span>Z</span></div>
+   <div id="nanoRocketSkill" class="nano-skill" hidden aria-label="Rocket pods"><svg aria-hidden="true"><use href="#i-rockets"/></svg><span>I</span></div>
+   <div id="nanoBladeSkill" class="nano-skill" hidden aria-label="Nanoblades"><svg aria-hidden="true"><use href="#i-blades"/></svg><span>-</span></div>
+   <div id="nanoHammerSkill" class="nano-skill" hidden aria-label="Nanohammer"><svg aria-hidden="true"><use href="#i-shock"/></svg><span>8</span></div>
+   <div id="nanoShieldSkill" class="nano-skill" hidden aria-label="Nanoshield"><svg aria-hidden="true"><use href="#i-field"/></svg><span>9</span></div>
   </div>
  </div>
  <aside id="coach" hidden role="status"></aside>
