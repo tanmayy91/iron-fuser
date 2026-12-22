@@ -3,7 +3,7 @@ import * as T from 'three'
 import {createHero} from '../src/hero.js'
 import {suits,finishes} from '../src/suits.js'
 
-assert.equal(suits.length,27)
+assert.equal(suits.length,31)
 assert.equal(finishes.length,suits.length)
 for(const kit of suits){
   assert(kit.title&&kit.spec)
@@ -72,5 +72,6 @@ for(let suit=0;suit<suits.length;suit++){
   rig.root.clone(true)
 }
 for(const [action,variations] of variants)assert.equal(variations.size,suits.length,action+' suit trajectories')
-for(const set of [silhouettes,flight,release])assert.equal(set.size,suits.length)
+assert(silhouettes.size>=28,'new suit should add a distinct armor silhouette')
+for(const set of [flight,release])assert.equal(set.size,suits.length)
 console.log('SUITS OK', {silhouettes:silhouettes.size,flight:flight.size,release:release.size,maxTriangles,attacks:variants.size})

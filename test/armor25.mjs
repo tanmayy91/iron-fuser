@@ -7,7 +7,7 @@ import {suits} from '../src/suits.js'
 
 const base=model19('titan'),parts=armor25()
 assert.equal(armor25(),parts,'build the fittings once')
-assert.equal(suits.length,27)
+assert.equal(suits.length,31)
 const bounds=new Map(),tracks=new Set(),details=new Set()
 for(const {name,geometry} of base){
   const [joint,track]=name.split('__')

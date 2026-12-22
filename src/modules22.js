@@ -78,9 +78,10 @@ export function equipment({scene,hero,pos,vel,eye,camera,trace,heading,notify,fx
    if(reset){absorbed=0;fieldCD=tetherCD=0}
  }
  function shield(){
-   if(fieldCD>0)return
+   if(fieldCD>0)return false
    remaining=fieldTime;fieldCD=fieldRecharge;reserve=3;impact=1
    sound.combat('field');notify('Aegis field   /   3 charges',1.05)
+   return true
  }
  function intercept(from){
    if(remaining<=0||!reserve)return false

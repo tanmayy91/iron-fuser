@@ -15,6 +15,170 @@ function bracer(m,side,k,state){
   m.rotation.y=side*.16*chord
 }
 
+
+function mark50Modules({limbs,spine},modules,label='Mark 50',comic=false){
+  const red=new T.MeshStandardMaterial({color:comic?0x8e1525:0xa51d28,metalness:.88,roughness:.2})
+  const gold=new T.MeshStandardMaterial({color:comic?0xcda85b:0xe3bd68,metalness:.9,roughness:.18})
+  const dark=new T.MeshStandardMaterial({color:0x20242a,metalness:.72,roughness:.31})
+  const glow=new T.MeshStandardMaterial({color:0x73e8ff,emissive:0x159fc7,emissiveIntensity:2.1,metalness:.32,roughness:.2})
+  const clamp=x=>Math.max(0,Math.min(1,x))
+  const ease=x=>{x=clamp(x);return x*x*(3-2*x)}
+  // A broad, bevelled metal blade: this is a solid physical attachment,
+  // not a emissive beam/cone. The small inset is metallic rather than a laser.
+  const bladeShape=new T.Shape()
+  bladeShape.moveTo(-.047,.11);bladeShape.lineTo(.047,.11)
+  bladeShape.lineTo(.064,-.23);bladeShape.lineTo(.052,-.43)
+  bladeShape.lineTo(0,-.61);bladeShape.lineTo(-.052,-.43)
+  bladeShape.lineTo(-.064,-.23);bladeShape.closePath()
+  const bladeGeo=new T.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.012,bevelThickness:.009})
+  const hammerShaft=new T.BoxGeometry(.065,.31,.075)
+  const hammerHead=new T.BoxGeometry(.37,.16,.17)
+  const cannonGeo=new T.CylinderGeometry(.045,.062,.22,8)
+  for(const limb of limbs){
+    const side=limb.s
+    const assembly=new T.Group()
+    assembly.name=label+' nanotech forearm'
+    const blades=[]
+    for(const offset of [-.075,.075]){
+      const blade=new T.Mesh(bladeGeo,gold)
+      blade.position.set(offset,-.13,-.145)
+      blade.visible=false
+      blade.castShadow=true
+      blade.receiveShadow=true
+      assembly.add(blade);blades.push(blade)
+      const ridge=new T.Mesh(new T.BoxGeometry(.012,.37,.008),dark)
+      ridge.position.set(offset,-.19,-.166)
+      ridge.visible=false
+      assembly.add(ridge);blades.push(ridge)
+    }
+    let shield=null
+    if(side<0){
+      const shape=new T.Shape()
+      shape.moveTo(0,.34);shape.lineTo(.235,.18);shape.lineTo(.205,-.19)
+      shape.lineTo(0,-.35);shape.lineTo(-.205,-.19);shape.lineTo(-.235,.18);shape.closePath()
+      const geometry=new T.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.009})
+      shield=new T.Group();shield.name=label+' nanoshield'
+      const plate=new T.Mesh(geometry,red);plate.castShadow=true;shield.add(plate)
+      const inset=new T.Mesh(new T.ShapeGeometry(shape),glow);inset.position.z=.038;inset.scale.set(.78,.82,1);shield.add(inset)
+      const rim=new T.Mesh(new T.EdgesGeometry(geometry),gold);shield.add(rim)
+      shield.position.set(-.025,-.12,-.19);shield.rotation.z=-.08
+      shield.visible=false;assembly.add(shield)
+    }
+    let hammer=null
+    if(side>0){
+      hammer=new T.Group();hammer.name=label+' nanohammer'
+      const shaft=new T.Mesh(hammerShaft,dark);shaft.position.y=-.2;hammer.add(shaft)
+      const head=new T.Mesh(hammerHead,gold);head.position.set(0,-.39,-.02);hammer.add(head)
+      const core=new T.Mesh(new T.BoxGeometry(.2,.045,.185),glow);core.position.set(0,-.39,-.112);hammer.add(core)
+      hammer.position.set(.015,-.045,-.16);hammer.visible=false;assembly.add(hammer)
+    }
+    const cannon=new T.Group();cannon.name=label+' micro-cannon'
+    const barrel=new T.Mesh(cannonGeo,dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.13);cannon.add(barrel)
+    const muzzle=new T.Mesh(new T.TorusGeometry(.045,.012,6,16),glow);muzzle.position.set(0,.02,-.245);cannon.add(muzzle)
+    cannon.position.set(side*.012,.055,-.055);cannon.visible=false
+    modules.push({mesh:cannon,parent:limb.arm,s:side,driver(){}})
+    modules.push({mesh:assembly,parent:limb.wrist,s:side,driver(_mesh,_side,k,state){
+      const action=state.action,phase=state.phase??0
+      const bladeOn=action==='sweep'||action==='fracture'
+      const bladeGain=bladeOn?ease(Math.min(1,phase/.16))*(1-.28*ease((phase-.78)/.22)):0
+      for(let i=0;i<blades.length;i+=2){
+        const blade=blades[i],line=blades[i+1]
+        blade.visible=line.visible=bladeGain>.015
+        blade.scale.set(1,bladeGain,1);line.scale.set(1,bladeGain,1)
+      }
+      if(shield){
+        const gain=ease((state.shieldLife??0)/.3)
+        shield.visible=gain>.015
+        shield.scale.set(gain,gain,gain)
+        shield.rotation.y=.12*(1-gain)
+      }
+      if(hammer){
+        const gain=(action==='shock'||action==='slam')?ease(Math.min(1,phase/.22)):0
+        hammer.visible=gain>.015
+        hammer.scale.set(1,gain,1)
+      }
+      const cannonGain=action==='salvo'?ease(Math.min(1,phase/.18)):0
+      cannon.visible=cannonGain>.015
+      cannon.scale.set(1,cannonGain,1)
+    }})
+    // Model-27 inspired retractable weapons are independent skills. The
+    // wrist rotary gun and shoulder rocket rack are hidden when not deployed.
+    if(side>0){
+      const rotary=new T.Group();rotary.name=label+' retractable rotary gun'
+      const housing=new T.Mesh(new T.BoxGeometry(.15,.12,.23),dark)
+      housing.position.set(0,0,-.09);rotary.add(housing)
+      const muzzle=new T.Mesh(new T.TorusGeometry(.058,.012,7,18),gold)
+      muzzle.position.set(0,0,-.215);rotary.add(muzzle)
+      const rotor=new T.Group();rotor.name='Rotating six barrel assembly';rotary.add(rotor)
+      const barrelGeo=new T.CylinderGeometry(.014,.017,.27,8)
+      for(let b=0;b<6;b++){
+        const angle=b*Math.PI/3
+        const barrel=new T.Mesh(barrelGeo,dark)
+        barrel.rotation.x=-Math.PI/2
+        barrel.position.set(Math.cos(angle)*.033,Math.sin(angle)*.033,-.22)
+        rotor.add(barrel)
+      }
+      rotary.visible=false
+      modules.push({mesh:rotary,parent:limb.wrist,s:side,driver(_mesh,_side,k,state){
+        const gain=ease(state.nanoGun||0)
+        rotary.visible=gain>.015
+        rotary.position.set(.045*gain,-.025,-.075-.095*gain)
+        rotary.rotation.set(.08*gain,.11*gain,side*.08*gain)
+        rotor.rotation.z=k.t*62*gain
+        rotary.scale.setScalar(.08+.92*gain)
+      }})
+    }
+    if(side<0){
+      const rack=new T.Group();rack.name=label+' retractable rocket rack'
+      const pod=new T.Mesh(new T.BoxGeometry(.19,.14,.28),dark)
+      pod.position.set(0,0,-.045);rack.add(pod)
+      for(let tube=0;tube<3;tube++){
+        const barrel=new T.Mesh(new T.CylinderGeometry(.034,.039,.24,10),gold)
+        barrel.rotation.x=-Math.PI/2
+        barrel.position.set((tube-1)*.065,.006,-.205)
+        rack.add(barrel)
+        const bore=new T.Mesh(new T.CircleGeometry(.025,10),glow)
+        bore.position.set((tube-1)*.065,.006,-.329)
+        rack.add(bore)
+      }
+      rack.visible=false
+      modules.push({mesh:rack,parent:limb.arm,s:side,driver(_mesh,_side,k,state){
+        const gain=ease(state.nanoRockets||0)
+        rack.visible=gain>.015
+        rack.position.set(-.055*gain,.035,-.035-.105*gain)
+        rack.rotation.set(-.08*gain,side*.12*gain,-side*.2*gain)
+        rack.scale.setScalar(.08+.92*gain)
+      }})
+    }
+  }
+  // Mark 50's deployable flight vanes fold flush to the back when cruising.
+  // They open only during a powered boost, then sweep aft as thrust rises.
+  if(label==='Mark 50'){
+    for(const side of [-1,1]){
+      const wing=new T.Group();wing.name='Mark 50 boost wing '+side
+      const root=new T.Group();root.position.set(side*.105,.39,.105);wing.add(root)
+      // The panel is authored in the X/Y plane, then laid into X/Z so its
+      // long axis runs aft (+Z), parallel to the suit's flight direction.
+      // Its planform is a swept-back stabilizer, not an upright feather.
+      const shape=new T.Shape();shape.moveTo(0,0);shape.lineTo(side*.12,.045);shape.lineTo(side*.31,.34);shape.lineTo(side*.39,.72);shape.lineTo(side*.27,.66);shape.lineTo(side*.075,.29);shape.lineTo(-side*.035,.12);shape.closePath()
+      const panel=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.008}),red)
+      panel.rotation.x=Math.PI/2;panel.castShadow=true;root.add(panel)
+      const spar=new T.Mesh(new T.BoxGeometry(.018,.57,.022),gold);spar.position.set(side*.19,.015,.35);spar.rotation.x=Math.PI/2;spar.rotation.z=side*.12;root.add(spar)
+      const light=new T.Mesh(new T.BoxGeometry(.012,.43,.012),glow);light.position.set(side*.245,.036,.43);light.rotation.x=Math.PI/2;light.rotation.z=side*.14;root.add(light)
+      wing.visible=false
+      modules.push({mesh:wing,parent:spine,s:side,driver(_mesh,_side,k,state){
+        const flying=state.fly&&!state.showcase&&!state.statue?1:0
+        const thrust=clamp(k.boost||0)*flying
+        const open=ease(thrust/.22)
+        wing.visible=open>.015
+        // Swing laterally from the back mount while keeping the panel flat.
+        root.rotation.set(side*.025*thrust,side*(.12+.1*thrust)*open,side*.035*open,'YXZ')
+        root.scale.setScalar(.08+.92*open)
+      }})
+    }
+  }
+}
+
 export function rig30(id,{spine,limbs},{modules,mat,rgb}){
   const models={}
   function attach(name,parent,s,x,y,z,driver){
@@ -42,8 +206,10 @@ export function rig30(id,{spine,limbs},{modules,mat,rgb}){
     const limb=limbs[+(s>0)]
     const shoulder=attach('shell',limb.arm,s,.03,.008,0)
     shoulder.scale.multiplyScalar(id===25?.74:1.04)
+    if(id===27||id===28||id===30)shoulder.visible=false // streamlined nanotech shoulder; no oversized pad
     const cuff=attach('bracer',limb.elbow,s,.083,-.163,0,id===26?bracer:undefined)
     cuff.scale.multiplyScalar(id===25?.68:1)
+    if(id===27||id===28||id===30)cuff.visible=false // remove the bulky outer forearm pad
     if(id===25){
       const pivot=attach('spar',spine,s,.098,.384,.183,(m,side,k,state)=>{
         const lift=state.statue?.16:state.showcase?.32:Math.min(1,k.glide*2.35)
@@ -76,6 +242,43 @@ export function rig30(id,{spine,limbs},{modules,mat,rgb}){
       m.rotation.x=(state.sightPitch||0)*k.hit
       m.position.z=-.038+.04*k.hit
     })
+  }
+  if(id===29){
+    // Mark 47 modular flight pack: compact swept stabilizers deploy with thrust.
+    for(const side of [-1,1]){
+      const pack=new T.Group();pack.name='Mark 47 modular flight stabilizer '+side
+      const silver=new T.MeshStandardMaterial({color:0xd8dce0,metalness:.82,roughness:.24})
+      const red=new T.MeshStandardMaterial({color:0xb51e2b,metalness:.75,roughness:.22})
+      const cyan=new T.MeshStandardMaterial({color:0x58d9ff,emissive:0x167b9e,emissiveIntensity:1.6,metalness:.35,roughness:.2})
+      const plate=new T.Mesh(new T.BoxGeometry(.095,.48,.055),silver)
+      plate.position.set(side*.17,0,0);plate.rotation.z=-side*.31;pack.add(plate)
+      const redTip=new T.Mesh(new T.BoxGeometry(.11,.13,.07),red)
+      redTip.position.set(side*.27,-.2,-.008);redTip.rotation.z=-side*.31;pack.add(redTip)
+      const emitter=new T.Mesh(new T.CylinderGeometry(.055,.085,.18,12),cyan)
+      emitter.rotation.x=Math.PI/2;emitter.position.set(side*.105,-.03,.075);pack.add(emitter)
+      pack.visible=false
+      modules.push({mesh:pack,parent:spine,s:side,driver(_mesh,_side,k,state){
+        const active=state.fly&&!state.showcase&&!state.statue?1:0
+        const boost=Math.max(0,Math.min(1,k.boost||0))
+        const t=Math.max(0,Math.min(1,boost/.18));const open=t*t*(3-2*t)*active
+        pack.visible=open>.015
+        pack.position.set(side*.07*open,.39,-.015-.08*open)
+        pack.rotation.set(.22*open,side*.04*open,-side*.18*open)
+        pack.scale.setScalar(.12+.88*open)
+      }})
+    }
+  }
+  if(id===27)mark50Modules({limbs,spine},modules,'Mark 50',false)
+  if(id===28||id===30){
+    mark50Modules({limbs,spine},modules,id===30?'Mark 85':'Bleeding Edge',id===28)
+    // A slim dorsal nanotech keel gives the comic suit a distinct silhouette.
+    const keelGeo=new T.BoxGeometry(.105,.58,.075)
+    const colors=[]
+    for(let i=0;i<keelGeo.attributes.position.count;i++)rgb[2].toArray(colors,i*3)
+    keelGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));keelGeo.computeBoundingSphere()
+    const keel=new T.Mesh(keelGeo,mat);keel.name=(id===30?'Mark 85':'Bleeding Edge')+' dorsal keel'
+    keel.position.set(0,id===30?.39:.35,.145);keel.scale.set(id===30?1.16:1,id===30?1.12:1,id===30?1.08:1);keel.castShadow=true
+    modules.push({mesh:keel,parent:spine,s:1,driver(_mesh,_side,k){keel.rotation.x=-.08-.12*(k.boost||0)}})
   }
   return modules
 }

@@ -6,6 +6,9 @@ import {invasion33} from './invasion33.js'
 import {gamepad32} from './gamepad32.js'
 import {makeOptions,readOptions} from './settings32.js'
 import {arcs} from './arc31.js'
+import {guidedMissiles} from './missiles.js'
+import {ballisticRounds} from './ballistics.js'
+import {flightShakeLoad} from './flight-camera.js'
 import {works} from './hydro30.js'
 import {mountExpand,mountView} from './sl/controls.js'
 import {makeManual} from './manual.js'
@@ -95,6 +98,7 @@ async function launch(){
  let lmb=false,rmb=false,boost=0,aim=0,fire=0,shotDelay=0,hand=0,shockCD=0,power=1,lockedOut=false
  let shake=0,glare=0,notice=0,hints=0,kit=suits[0],ramDelay=0,hitCount=0
  let since=0,frameCount=0,scale=1,shakeTime=0,lastfps=60
+ let flightShake=0,cameraSpeed=0,cameraAccel=0
  let wingCarry=false
  let deckLoad=0,launchAssist=false,tracking=0,opening=0,launchChase=0,launchAge=5
  const launchTip='Hold W + Shift   /   Lean and launch',jumpTip='Take off with Space, then tap U'
@@ -109,6 +113,9 @@ async function launch(){
  let glideAge=2,glidePose=0,glideSide=1,glidePrep=0,rollPulse=false,scuff=0,rollView=0
  let landing=0,braking=0,lastSpeed=0,strafe=0,kneel=0,dropView=2,impactAge=2,flare=0,plantView=0
  let rupture=null,ruptureCD=0,stutter=0,sprint=0,gripTravel=0
+  // Mark 50 / Bleeding Edge retractable weapon skills.
+  let nanoGunTime=0,nanoGunCD=0,nanoGunShot=0,nanoGunPose=0,nanoGunRounds=0
+  let nanoRocketTime=0,nanoRocketCD=0,nanoRocketShot=0,nanoRocketPose=0
  const heading=new V(),lateral=new V()
  const gear=equipment({scene,hero,pos,vel,eye,camera,trace,heading,notify,fx,sound,
    recharge:inc=>{power=Math.min(1,power+inc)}})
@@ -196,6 +203,9 @@ async function launch(){
    lockSuit()
    if(!init){sound.init();sound.click();poseFlash=1}
    suit=(n+suits.length)%suits.length;kit=suits[suit]
+   nanoGunTime=nanoGunCD=nanoGunShot=nanoGunPose=nanoGunRounds=0
+   nanoRocketTime=nanoRocketCD=nanoRocketShot=nanoRocketPose=0
+   missiles.clear();rounds.clear()
    hero.setSuit(suit);bay.select(suit);fx.tint(suit?kit.color:null,kit);sound.suit(suit)
    if(by('boostStat')){
      by('boostStat').textContent=Math.round(kit.boost*3.6)
@@ -250,6 +260,48 @@ async function launch(){
    sound.impact(false,'salvo')
    shake=Math.max(shake,.062*Math.min(1,45/Math.max(1,pos.distanceTo(target))))
  })
+ function updateNanoWeapons(dt){
+   const nanoSuit=suit===27||suit===28||suit===30
+   if(!nanoSuit){
+     nanoGunTime=nanoRocketTime=nanoGunPose=nanoRocketPose=0
+     return
+   }
+   nanoGunCD=Math.max(0,nanoGunCD-dt)
+   nanoRocketCD=Math.max(0,nanoRocketCD-dt)
+   nanoGunTime=Math.max(0,nanoGunTime-dt)
+   nanoRocketTime=Math.max(0,nanoRocketTime-dt)
+   nanoGunPose=damp(nanoGunPose,nanoGunTime>0?1:0,nanoGunTime>0?18:10,dt)
+   nanoRocketPose=damp(nanoRocketPose,nanoRocketTime>0?1:0,nanoRocketTime>0?15:9,dt)
+   if(nanoGunTime>0){
+     nanoGunShot-=dt
+     while(nanoGunShot<=0&&nanoGunTime>0){
+       nanoGunShot+=.105
+       const axis=camera.getWorldDirection(new V())
+       const sight=actions.sight(camera.position,axis,1500)
+       const end=sight?.point??camera.position.clone().addScaledVector(axis,950)
+       const origin=hero.palms[1].getWorldPosition(new V())
+       const dir=end.clone().sub(origin).normalize()
+       const target=sight?.point??end
+       rounds.launch(origin,target,kit.damage,0.0018)
+       fx.flash(origin,0xffc56c,.42,.035)
+       if(++nanoGunRounds%4===0)sound.combat('cascade')
+     }
+   }
+   if(nanoRocketTime>0){
+     nanoRocketShot-=dt
+     if(nanoRocketShot<=0){
+       nanoRocketShot=.19
+       const axis=camera.getWorldDirection(new V())
+       const sight=actions.sight(camera.position,axis,1650)
+       const end=sight?.point??camera.position.clone().addScaledVector(axis,1050)
+       const side=nanoRocketTime>.48?1:-1
+       const origin=hero.limbs[side>0?0:1].arm.getWorldPosition(new V())
+       missiles.launch(origin,end,kit.damage*1.65)
+       fx.flash(origin,0xffa84d,1.05,.075)
+       sound.combat('salvo')
+     }
+   }
+ }
  carrier=carrier33(scene,{notify,ground:land.ground,lots:city.lots,roof:(o,d,l)=>blocks.ray(o,d,l),
    collapse:(p,r,d,lot)=>{
      const n=blocks.damage(p,r,d,{id:lot.id},true)
@@ -275,6 +327,18 @@ async function launch(){
    hurt:(n,d)=>actions.hurt(n,d),crater:(p,r,d)=>breakAt(p,r,d,true,'invasion'),
    touchdown:(p,d)=>{city.roadCut(p,5.6);city.damage(p,5.4,d);alarm(p,36)},
    boom:(p,n,s)=>debris.hit(p,n,s),cue:name=>sound.combat(name)})
+ const missiles=guidedMissiles(scene,(o,d,l,r)=>actions.aimTrace(o,d,l,r,true),(point,axis,damage,hit)=>{
+   const radius=11.5*damage
+   fx.wave(point,radius);fx.hit(point,hit?.normal??up,1.9);fx.flash(point,0xffa34d,2.1,.14)
+   actions.incidents.area(point,radius,76*damage,axis,'salvo')
+   if(breakAt(point,radius,axis))debris.hit(point,hit?.normal??up,1.55)
+   sound.impact(false,'salvo');shake=Math.max(shake,.12)
+ })
+ const rounds=ballisticRounds(scene,(o,d,l,r)=>actions.aimTrace(o,d,l,r,true),(hit,axis,damage)=>{
+   actions.incidents.area(hit.point,1.7,5.8*damage,axis,'pulse')
+   if(breakAt(hit.point,1.8,axis,false,'',hit))debris.hit(hit.point,hit.normal??up,.22)
+   fx.hit(hit.point,hit.normal??up,.18)
+ })
  function breakAt(p,r,d,continuous=false,source='',contact=null){
    alarm(p,27+r)
    const extra=(source==='carrier'?0:carrier.damage(p,r,d))+
@@ -296,14 +360,17 @@ async function launch(){
    aim=fire=glare=shake=ramDelay=0
    glideAge=2;glidePrep=glidePose=rollView=scuff=0;glideSide=1;rollPulse=false
    landing=braking=lastSpeed=strafe=kneel=flare=plantView=0;dropView=impactAge=2
+   flightShake=cameraSpeed=cameraAccel=0
    aero.reset();hoverView=0;wasBoost=false;fx.clear();notice=0;by('status').textContent=''
  }
  function reset(jump=true,patrol=actions.incidents.active,invade=invasion.active){
    if(invasion.active)invasion.reset()
    encounterVisible=false;document.body.classList.remove('encounter33')
    stats.flush()
-   projectiles.clear();actions.reset();gear.clear(true);clearMotion()
+   projectiles.clear();missiles.clear();rounds.clear();actions.reset();gear.clear(true);clearMotion()
    power=1;lockedOut=false;shotDelay=shockCD=ruptureCD=0;rupture=null
+   nanoGunTime=nanoGunCD=nanoGunShot=nanoGunPose=nanoGunRounds=0
+   nanoRocketTime=nanoRocketCD=nanoRocketShot=nanoRocketPose=0
    if(jump){
      if(invade){
        actions.clear();course.clear();invasion.start()
@@ -590,11 +657,33 @@ async function launch(){
      else if(k==='Escape'||k==='KeyP')pause()
      return
    }
+   if((suit===27||suit===28||suit===30)&&k==='KeyZ'){
+     if(nanoGunCD<=0){
+       nanoGunTime=2.45;nanoGunCD=5.1;nanoGunShot=0
+       notify('Nanotech rotary gun   /   deployed',1.0)
+     }else notify('Rotary gun   /   '+nanoGunCD.toFixed(1)+'s',.8)
+     return
+   }
+   if((suit===27||suit===28||suit===30)&&k==='KeyI'){
+     if(nanoRocketCD<=0){
+       nanoRocketTime=.82;nanoRocketCD=6.2;nanoRocketShot=0
+       notify('Nanotech rocket pods   /   salvo',1.0)
+     }else notify('Rocket pods   /   '+nanoRocketCD.toFixed(1)+'s',.8)
+     return
+   }
+   if((suit===27||suit===28||suit===30)&&k==='Digit8'&&shockCD<=0&&actions.startAction('shock')){
+     const center=eye(),r=21*kit.damage
+     if(breakAt(center,r,up.clone()))debris.hit(center,up,1.55,true)
+     if(actions.incidents.active)actions.incidents.area(center,r,78*kit.damage,up,'shock')
+     fx.wave(center,r);sound.impact(true);shake=.29;glare=.92;shockCD=4.8
+     notify(kit.title+'   /   Nanohammer impact',1.1);return
+   }
+   if((suit===27||suit===28||suit===30)&&k==='Digit9'){if(gear.shield())notify(kit.title+'   /   Nanoshield deployed',1.05);return}
    if(k==='Digit7'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){visitMeridian();return}
    if(k==='KeyG'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){visitPier();return}
    if(k==='KeyY'&&freeRoam()&&pier.cycle(pos)){rideInfo();sound.click();return}
    if(k==='Enter'){board();return}
-   if((k==='KeyI'||k==='Home')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+   if(k==='Home'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
      e.preventDefault();recallTower();return
    }
    keys.add(k)
@@ -607,7 +696,7 @@ async function launch(){
      return
    }
    if(k==='Space'&&!flying&&landed)preload=.001
-   if(['KeyJ','KeyK','KeyL','KeyT','Digit1','Digit2','Digit3','Digit4','Tab'].includes(k))actions.input(k,yaw,landed&&!flying)
+   if(['KeyJ','KeyK','KeyL','KeyT','KeyB','Minus','Digit1','Digit2','Digit3','Digit4','Tab'].includes(k))actions.input(k,yaw,landed&&!flying)
    if(actions.state.action==='sweep'&&k!=='KeyR'&&k!=='KeyP'&&k!=='Escape'&&k!=='KeyH'&&k!=='KeyM')return
    if(actions.state.action==='backroll'&&(k==='KeyV'||k==='KeyF'))return
    if(k==='KeyV'&&landed&&!flying){
@@ -1009,7 +1098,7 @@ async function launch(){
      glideWing:clearRun?T.MathUtils.smoothstep(launchAge,.04,.22)*(1-T.MathUtils.smoothstep(gate,8,66))*
        (1-.764*T.MathUtils.smoothstep(launchAge,.27,.54)*(1-T.MathUtils.smoothstep(gate,-64,-16))):0,
      cover,ignition:opening,chargeLift:Math.max(deckLoad*.62,Math.min(1,preload/.105)),arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,speed:vel.length(),
-     shotDelay,winding,twinPulse:suit===11&&((winding?hand+1:hand)%3===0),shieldLife:gear.shieldLife,tetherTarget:gear.target,pathPitch:freeFlight&&ranged?actualPitch:undefined,sightPitch:pitch,
+     shotDelay,winding,twinPulse:suit===11&&((winding?hand+1:hand)%3===0),shieldLife:gear.shieldLife,nanoGun:nanoGunPose,nanoRockets:nanoRocketPose,tetherTarget:gear.target,pathPitch:freeFlight&&ranged?actualPitch:undefined,sightPitch:pitch,
       pathYaw:flightAngle,loop:acro.loop,cork:acro.cork,wallKick:acro.kick,liftBurst:boostLift/.22,
      run:landed?run:0,fly:+flying,boost,bank,aim,fire,pitch:circuit||screw?0:fire>.1||['chest','salvo','beam','flame'].includes(actions.state.action)?pitch:actualPitch,suit,
      ...actions.state,breach:brace,grounded:landed,sprint,turn,vy:vel.y,hand:winding?hand%2:Math.max(0,hand-1)%2,
@@ -1102,8 +1191,17 @@ async function launch(){
      const d=wall?Math.max(.18,wall.distance-.08):len
      camera.position.copy(base).addScaledVector(delta,d)
      camera.position.y=Math.max(camera.position.y,land.ground(camera.position.x,camera.position.z)+.21)
+     const speed=vel.length(),accel=dt>1e-4?(speed-cameraSpeed)/dt:0
+     cameraSpeed=speed;cameraAccel=damp(cameraAccel,accel,5.5,dt)
+     const shakeTarget=flightShakeLoad({flying,speed,boost,drift:aero.drift,slip:aero.slip,roll:aero.roll,acceleration:cameraAccel,aim})
+     flightShake=damp(flightShake,shakeTarget,shakeTarget>flightShake?7.5:3.2,dt)
+     const cameraDamp=1-aim*.68
+     const vibX=(Math.sin(shakeTime*4.2)+.28*Math.sin(shakeTime*7.1+1.7))*flightShake*.006*cameraDamp
+     const vibY=(Math.sin(shakeTime*5.1+2.1)+.22*Math.sin(shakeTime*8.2))*flightShake*.0045*cameraDamp
+     const vibZ=Math.sin(shakeTime*3.4+1.1)*flightShake*.003*cameraDamp
+     camera.position.addScaledVector(lateral,vibX).addScaledVector(up,vibY).addScaledVector(heading,vibZ)
      hero.root.visible=d>.78
-     camera.rotation.set(pitch-rise-0.0405*runwayLens+shake*Math.sin(shakeTime*83)*.047,yaw,bank*(.13+aero.drift*.27)-.26*aero.slip*(1-aim)+.062*Math.sin(aero.roll)+shake*Math.cos(shakeTime*95)*.045,'YXZ')
+     camera.rotation.set(pitch-rise-0.0405*runwayLens+shake*Math.sin(shakeTime*83)*.047+vibY*.72,yaw+vibX*.7,bank*(.13+aero.drift*.27)-.26*aero.slip*(1-aim)+.062*Math.sin(aero.roll)+shake*Math.cos(shakeTime*95)*.045+Math.sin(shakeTime*4.8)*flightShake*.012*cameraDamp,'YXZ')
      if(pass>.001){
        const saved=camera.quaternion.clone()
        camera.lookAt(eye())
@@ -1312,7 +1410,7 @@ async function launch(){
      }
      if(mode==='play'){
        const stepState={kit,flying,beam:rmb,yaw,pitch}
-       gear.tick(dt);projectiles.update(dt)
+       gear.tick(dt);updateNanoWeapons(dt);projectiles.update(dt);missiles.update(dt);rounds.update(dt)
        actions.update(dt,stepState);yaw=stepState.yaw;pitch=stepState.pitch
        let left=dt
        while(left>1e-6){
@@ -1362,7 +1460,7 @@ async function launch(){
    if(!stepping)requestAnimationFrame(frame)
  }
  addEventListener('resize',()=>{if(mode==='pause')view.render(time,pos)})
- if(DEBUG)window.pilot={preflight,touch,carrier,deckFight,invasion,visitMeridian,sound,options,pad,fx,projectiles,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,step(sec){frame(prev+sec*1000)},
+ if(DEBUG)window.pilot={preflight,touch,carrier,deckFight,invasion,visitMeridian,sound,options,pad,fx,projectiles,missiles,rounds,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,step(sec){frame(prev+sec*1000)},
   look(a,b){yaw=a;pitch=b}, setFly(v){flying=v},state:()=>({mode,suit,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
  if(!stepping)requestAnimationFrame(frame)
 }

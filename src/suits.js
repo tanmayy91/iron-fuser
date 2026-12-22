@@ -31,7 +31,11 @@ const manifest=[
   ['Halcyon', 'Twin turbine',  34,126,1.12,.122,[1.39,1.16,1.94]],
   ['Eclipse', 'Night raid',    43,149,.98, .192,[.87,1.55,.93]],
   ['Seraph','Solar wings',44,141,.94,.13,[.88,1.39,.83]],
-  ['Barrage','Cascade drive',32,101,1.14,.18,[1.38,.83,1.42]]
+  ['Barrage','Cascade drive',32,101,1.14,.18,[1.38,.83,1.42]],
+  ['Mark 50','Bleeding Edge nanotech',41,142,1.16,.135,[1.08,1.42,1.72]],
+  ['Bleeding Edge','Comic nanotech armor',44,150,1.2,.145,[1.02,1.48,1.86]],
+  ['Mark 47','Modular combat armor',43,148,.94,.172,[.91,1.36,1.64]],
+  ['Mark 85','Endgame nanotech armor',45,158,1.12,.158,[1.04,1.52,1.91]]
 ]
 
 // Gaskets, graphite, shell, edge, accent, underplate, vents, light pipe,
@@ -63,7 +67,15 @@ export const finishes=[
  [0x121314,0x293445,0xb56637,0xf1bd8e,0x066e9d,0x653221,0x07121a,0xffebb2,0xfff9f1,0x169ba4,0x102e49,0x267d80],
  [0x08070b,0x26202e,0x231e33,0x75647d,0xeb1249,0x180d1a,0x050309,0xff1754,0xffc7d7,0xa90d46,0x480d28,0x632438],
  [0x152438,0x344961,0xf1eddd,0xd7d8be,0xe89d4e,0xbfb8ab,0x102034,0x68edff,0xfbffff,0xc17a29,0xffba57,0x92745f],
- [0x0d1113,0x222931,0x485763,0x8a9ca8,0xda702b,0x3e4148,0x080808,0xff9d55,0xffebcc,0xaf552d,0xff6935,0x1e313a]
+ [0x0d1113,0x222931,0x485763,0x8a9ca8,0xda702b,0x3e4148,0x080808,0xff9d55,0xffebcc,0xaf552d,0xff6935,0x1e313a],
+ // Mark L / Mark 50: deep crimson shell, warm gold plating and cool nanotech light.
+ [0x100b0d,0x302a2b,0xa51d28,0xd7a94f,0xf0ca72,0x5b111b,0x08090d,0x55dfff,0xe8fbff,0xb9873e,0x17202a,0x684a2d],
+ // Comic Bleeding Edge: darker crimson, bright gold alloy and vivid cyan nanotech seams.
+ [0x090b12,0x202a38,0x8e1525,0xb98c43,0xe7c46e,0x48101e,0x050a13,0x31dfff,0xc8f8ff,0x9c773f,0x15283a,0x426b82],
+ // Mark 47: bright red, gold and silver modular combat finish.
+ [0x101116,0x333943,0xb51e2b,0xd8dce0,0xf1c45c,0x64121e,0x090c12,0x58d9ff,0xe7faff,0xb5a36f,0xf5e5b7,0x65717e],
+ // Mark 85: deep crimson and warm gold Endgame nanotech with bright energy channels.
+ [0x10090b,0x29252a,0x9f1823,0xd5a64c,0xf6d47d,0x570e17,0x07080d,0x7be9ff,0xf1fdff,0xc08c3c,0xffedc4,0x73502d]
 ]
 // These drives affect gameplay independently of optional high-detail geometry.
 const hardware={
@@ -74,7 +86,11 @@ const hardware={
   Pulsar:{tip:'Every third palm shot releases a double pulse.'},
   Manta:{carry:.86,tip:'Release Shift and hold W to glide at speed.'},
   Citadel:{gauntlet:1.35,guard:.09,tip:'Punches hit 35% harder. Guard blocks 91% of damage.'},
-  Comet:{throttle:7.8,run:5.4,sprint:9.45,tip:'Reach full thrust faster. Sprint speed is 25% lower.'}
+  Comet:{throttle:7.8,run:5.4,sprint:9.45,tip:'Reach full thrust faster. Sprint speed is 25% lower.'},
+  'Mark 50':{guard:.075,nano:true,tip:'- Nanotech blades · 8 Nanohammer · 9 Nanoshield. Boost deploys folding flight vanes.'},
+  'Bleeding Edge':{guard:.065,nano:true,carry:.94,tip:'Comic Bleeding Edge nanotech armor. Adaptive weapons, enhanced flight and a stronger energy guard.'},
+  'Mark 47':{throttle:4.8,run:7.2,sprint:13.1,guard:.21,carry:.08,tip:'Modular combat armor. Faster response, efficient cruise and reinforced close-range plating.'},
+  'Mark 85':{guard:.11,nano:true,carry:.12,throttle:4.5,tip:'Endgame nanotech armor. Enhanced boost, adaptive weapons and reinforced energy shielding.'}
 }
 export const suits=manifest.map(([title,spec,cruise,boost,damage,charge,jet],i)=>({
  title,spec,cruise,boost,damage,charge,jet,color:finishes[i][7],
@@ -750,7 +766,7 @@ const drives=[
   [8,0,.28,.14,6],[4,-.78,.13,.22,19],[7,.98,.12,.08,-24],
   [5,-2.14,.36,.086,26],[4,.74,.49,.30,-8],[8,1.07,.28,.126,15],
   [2,-.63,.32,.32,-7],[6,.16,.09,.38,9],[3,2.32,.08,.102,28],
-  [4,-1.16,.41,.13,-13],[6,-.54,.48,.17,16],[8,1.91,.15,.092,-19],[3,-1.69,.23,.23,-12], [7,1.73,.11,.14,18], [5,-.32,.19,.32,-24]
+  [4,-1.16,.41,.13,-13],[6,-.54,.48,.17,16],[8,1.91,.15,.092,-19],[3,-1.69,.23,.23,-12], [7,1.73,.11,.14,18], [5,-.32,.19,.32,-24], [6,.42,.18,.16,22], [7,.28,.24,.13,24], [4,.42,.21,.18,20], [7,.86,.16,.12,25]
 ]
 function ribbonsGeometry(){
   const p=[],indices=[]
@@ -871,7 +887,7 @@ const movement=[
   [ .27, .09, .38, .11, .19, .13, 5.2, .22, .074],
   [ .31, .33, .19, .48, .11, .02, 4.7,-.09, .136],
   [ .64,-.22, .02, .22, .26, .21, 3.1,-.28, .065],
-  [.17,.21,.65,.16,.13,.087,3.54,.21,.124], [.43,.56,.18,.41,.13,.18,4.35,-.18,.19]
+  [.17,.21,.65,.16,.13,.087,3.54,.21,.124], [.43,.56,.18,.41,.13,.18,4.35,-.18,.19], [.24,.28,.12,.25,.16,.08,4.8,.16,.12], [.18,.16,.52,.12,.11,.05,4.9,.19,.09], [.12,.18,.24,.18,.12,.06,4.2,.16,.08], [.28,.31,.16,.22,.18,.09,5.1,.23,.12]
 ]
 export function suitRig(rig){
   const {spine,head,limbs}=rig

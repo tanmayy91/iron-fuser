@@ -18,8 +18,8 @@ try{
   // A missing entry silently falls back to Titan. Check the distinct voice
   // profiles as well as each rendered signal and the continuous beam.
   const voices=await page.evaluate(()=>suits)
-  assert.equal(voices.length,27)
-  assert.equal(new Set(voices.map(v=>JSON.stringify(v))).size,27)
+  assert.equal(voices.length,28)
+  assert.equal(new Set(voices.map(v=>JSON.stringify(v))).size,28)
   for(const [channels,hz] of [[1,30],[2,120]]){
     const test=await page.evaluate(async({channels,hz,save})=>{
       const rate=48000,total=18
@@ -221,7 +221,7 @@ try{
     }
   },voices.length)
   const {suits,...stats}=stress
-  assert.equal(suits.length,27)
+  assert.equal(suits.length,28)
   console.log('Sustained fire',stats)
   console.log('Suit examples', {specter:suits[6],kestrel:suits[7],atlas:suits[12]})
   assert(stats.peak<.85,'overload during rapid fire')

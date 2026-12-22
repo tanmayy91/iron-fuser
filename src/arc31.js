@@ -18,9 +18,13 @@ export function arcs(scene,trace,impact){
   function launch(from,target,scale,color=0xff9d55){
     const s=pool.find(s=>!s.active)
     if(!s)return false
-    const range=from.distanceTo(target),span=Math.min(2.06,Math.max(.085,range/92))
-    s.v.subVectors(target,from).multiplyScalar(Math.min(1,190/Math.max(range,.001))/span)
-    s.v.y+=19*span
+    // Solve the launch velocity for the actual flight time. The previous
+    // implementation divided by both range and span, making long-range
+    // rockets crawl and expire before reaching the point they were aimed at.
+    const range=from.distanceTo(target)
+    const span=T.MathUtils.clamp(range/245,.22,3.65)
+    s.v.subVectors(target,from).multiplyScalar(1/span)
+    s.v.y+=19*span // compensate for half of the 38 m/s² gravity step below
     s.p.copy(from);s.active=true
     s.age=0;s.scale=scale;s.tint.set(color);s.seed=launched++*2.39996323
     visuals().spark(s.p,s.v,s.tint,false,true)

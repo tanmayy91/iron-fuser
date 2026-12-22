@@ -172,6 +172,10 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
       change('dodge');cd.dodge=.82;sound.trick('dodge',dodgeSide);queued=false;return
     }
     if(k==='KeyK'&&free()){parry=.195;change('block');return}
+    if(k==='Minus'&&kit?.nano&&free()&&cd.sweep<=0){
+      change('sweep');cd.sweep=8.5;queued=false;sound.combat('charge')
+      notify('Mark 50   /   Nanotech blades deployed',1.05);return
+    }
     if(k==='KeyJ'){
       if(free())jab()
       else if(combo.includes(action)&&phase>.28)queued=true

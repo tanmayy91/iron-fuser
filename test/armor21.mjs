@@ -41,7 +41,7 @@ function section(data,y){
   return [x,z].map(v=>Math.round(v*10000)/10)
 }
 const lens=new Box3(new Vector3(.021,.1036,-.18),new Vector3(.0596,.1257,-.1156))
-assert.equal(suits.length,27)
+assert.equal(suits.length,28)
 const unique=new Set(),shapes=new Set()
 const joints=['head','mask','spine','chest']
 const expected=suits.slice(1,25).flatMap((_,i)=>joints.map(j=>(i+1)+'_'+j))
@@ -66,8 +66,8 @@ for(let i=1;i<25;i++){
  triangles(panels.filter(p=>/_(mask|head)$/.test(p.name)),tri=>assert(!lens.intersectsTriangle(tri),'blocked lens '+i))
 }
 assert.equal(unique.size,24)
-assert.equal(new Set(finishes.map(x=>x.join(','))).size,27)
-assert.deepEqual(suits.slice(15).map(s=>s.title),['Stratos','Onyx','Helios','Manta','Citadel','Comet','Warden','Prism','Halcyon','Eclipse','Seraph','Barrage'])
+assert.equal(new Set(finishes.map(x=>x.join(','))).size,28)
+assert.deepEqual(suits.slice(15).map(s=>s.title),['Stratos','Onyx','Helios','Manta','Citadel','Comet','Warden','Prism','Halcyon','Eclipse','Seraph','Barrage','Mark 50'])
 const dims=[-.15,-.2,-.26,-.33].map(y=>({y,old:section(old,y),current:section(now,y)}))
 console.log('Calf sections [width,depth] mm',JSON.stringify(dims))
 for(const row of dims)assert(row.current[0]<row.old[0])
