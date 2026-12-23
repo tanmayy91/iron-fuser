@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {strict as assert} from 'node:assert'
 import {createHash} from 'node:crypto'
 const dir=resolve(process.env.AEGIS_TEST_OUT||'artifacts/v34')
-const exe=[process.env.STEEL_BROWSER,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&existsSync(p))
+const exe=[process.env.STEEL_BROWSER,'/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&existsSync(p))
 // Sample the foot and rim of each relay on the actual loaded map.
 // Separate districts by at least 2.5 city blocks. The grid pitch is 104 m.
 const browser=await chromium.launch({executablePath:exe,headless:true})

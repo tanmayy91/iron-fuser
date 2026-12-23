@@ -11,9 +11,10 @@ const scenes={
   Ground:[['run','Run'],['sprint','Sprint'],['stop','Sprint and stop'],['curve','Bend run'],['side','Strafe'],['back','Backpedal'],['idle','Idle'],['launch','Lift-off'],['land','Touchdown'],['hard','Kneeling landing'],['skate','Skid landing'],['backroll','Back roll'],['rollRise','Roll into flight'],['takeoff','Runway launch']],
   Air:[['hover','Hover'],['flight','Cruise'],['boost','Afterburner'],['drift','Bank and drift'],['carve','Power turn'],['arrest','Air brake'],['flip','Somersault'],['vault','Back vault'],['roll','Barrel roll'],['dive','Dive'],['ram','Wall brace'],['push','Wall kick'],['corkL','Left corkscrew'],['corkR','Right corkscrew'],['loop','Vertical loop'],['airdrop','Air drop']],
   Combat:[['airCombo','Air intercept'],['knee','Knee and rebound'],['combo','Jab / cross / kick'],['punch','Jab'],['cross','Cross'],['kick','Kick'],['uppercut','Uppercut'],['block','Guard'],['parry','Counter'],['dodge','Evade'],['hurt','Hit reaction'],['ko','Knockdown']],
-  Systems:[['assembly','Suit up'],['pulse','Alternating palms'],['beam','Twin beam'],['chest','Core burst'],['salvo','Salvo'],['flame','Flame jets'],['sweep','Solar sweep'],['shock','Shock wave'],['fracture','Fracture'],['slam','Ground slam'],['carry','Lift and throw']]
+  Systems:[['assembly','Suit up'],['pulse','Alternating palms'],['beam','Twin beam'],['chest','Core burst'],['salvo','Salvo'],['flame','Flame jets'],['sweep','Solar sweep'],['shock','Shock wave'],['fracture','Fracture'],['slam','Ground slam'],['carry','Lift and throw']],
+  'Stark & Nanotech':[['nanoblade','Nanoblade slash'],['rotaryGun','Rotary gun'],['rockets','Rocket pods'],['crab','Crab cannon'],['displacer','Energy displacer'],['nanoshield','Nanoshield'],['boostWings','Flight stabilizers'],['rescueDrones','Rescue drone halo'],['autoTurret','Shoulder auto-gatling']]
 }
-const times={punch:.365,cross:.435,kick:.58,uppercut:.593,parry:.405,dodge:.46,block:.87,hurt:.34,ko:1.04,shock:.63,fracture:1.02,launch:.5,slam:.6,chest:1.1,salvo:1.25,sweep:1.65,flame:1.2,beam:1}
+const times={punch:.365,cross:.435,kick:.58,uppercut:.593,parry:.405,dodge:.46,block:.87,hurt:.34,ko:1.04,shock:.63,fracture:1.02,launch:.5,slam:.6,chest:1.1,salvo:1.25,sweep:1.65,nanoblade:.68,flame:1.2,beam:1}
 async function start(){
  await prepare19()
  const canvas=$('view'),scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.05,110)
@@ -198,6 +199,15 @@ async function start(){
     }
     if(state.action==='beam')state.aim=state.fire=1
     if(['beam','flame','block'].includes(state.action))state.phase=Math.min(.71,state.phase*2.35)
+    const deploy=sm(t,.12,.34)*(1-sm(t,1.52,1.82))
+    if(mode==='rotaryGun'){state.nanoGun=deploy;state.fire=deploy;state.hand=1}
+    if(mode==='rockets')state.nanoRockets=deploy
+    if(mode==='crab')state.crabCannon=deploy
+    if(mode==='displacer'){state.displacer=deploy;state.fire=deploy;state.hand=1}
+    if(mode==='nanoshield')state.shieldLife=deploy*2
+    if(mode==='boostWings'){state.fly=1;state.grounded=false;state.boost=deploy;state.speed=36+82*deploy;loc.y=.74}
+    if(mode==='rescueDrones'){state.fly=1;state.grounded=false;state.rescueDrones=deploy;loc.y=.74}
+    if(mode==='autoTurret'){state.autoTurret=deploy;state.turretYaw=Math.sin(t*3.2)*.65}
     hero.update(step,state)
     if(visuals){
        fxPreview.update(step,{...state,camera:proxy,heading:forward,kit:suits[selected]})

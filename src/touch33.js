@@ -35,14 +35,14 @@ const banks={
   ['@tactics','Tactics','gate'],['AltLeft','Drift'],['KeyF','Flight','flight']
  ],
  tactics:[
-  ['KeyI','Tower','home'],['KeyG','Pier'],['KeyT','Grab'],
+  ['Home','Tower','home'],['KeyG','Pier'],['KeyT','Grab'],
   ['Tab','Focus','pulse'],['KeyL','Dodge'],['KeyJ','Strike'],
   back,['KeyK','Guard','badge'],['@nano','Nano','core']
  ],
  nano:[
-  ['KeyZ','Gun','gun','nanoGunSkill'],['KeyI','Rockets','rockets','nanoRocketSkill'],['Minus','Blades','blades','nanoBladeSkill'],
-  ['Digit8','Hammer','shock','nanoHammerSkill'],['Digit9','Shield','field','nanoShieldSkill'],['Digit0','Crab','swarm','crabSkill'],
-  ['@tactics','Back','x'],['Equal','Displacer','core','dispSkill']
+  ['Digit7','Gun','gun','nanoGunSkill'],['KeyI','Rockets','rockets','nanoRocketSkill'],['KeyY','Blades','blades','nanoBladeSkill'],
+  ['Digit8','Hammer','shock','nanoHammerSkill'],['Digit9','Shield','field','nanoShieldSkill'],['Digit0','Array','swarm','crabSkill'],
+  ['@tactics','Back','x'],['Enter','Special','core','dispSkill'],['CapsLock','Visor','zoom']
  ]
 }
 function interface33(){

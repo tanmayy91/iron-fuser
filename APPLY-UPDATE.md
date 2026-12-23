@@ -1,20 +1,22 @@
-# Applying this AEGIS source update on Windows
+# Running & Verifying AEGIS Locally
 
-1. Keep your current `C:\Projects\aegis` folder as a backup before replacing anything.
-2. Extract this archive to a new folder, for example `C:\Projects\aegis-update`.
-3. Open PowerShell in the extracted `aegis` project folder.
-4. Run:
+1. Install Node.js 22+ (Node.js 24 recommended) and npm.
+2. From the project root, install dependencies, build `dist/AEGIS.html` and `dist/Motion Lab.html`, and run verification checks:
 
-   ```powershell
-   npm.cmd run setup
+   ```sh
+   npm run setup
    ```
 
-5. When setup and verification finish, run:
+3. Start the local server (`http://127.0.0.1:4173/` for AEGIS and `http://127.0.0.1:4173/lab` for Motion Lab):
 
-   ```powershell
-   npm.cmd start
+   ```sh
+   npm start
    ```
 
-6. Open `http://127.0.0.1:4173/`.
+4. After editing files under `src/`, rebuild and run the simulation and release checks:
 
-The archive intentionally omits `.git`, `node_modules`, `dist`, and generated test artifacts. `npm.cmd run setup` recreates dependencies and the offline build for Windows. Do not delete your backup until you have launched and tested the updated game.
+   ```sh
+   npm run build
+   npm run check
+   npm test
+   ```

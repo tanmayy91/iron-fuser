@@ -82,7 +82,7 @@
  <section class="picker" aria-label="Equipped armor">
   <button id="prev" title="Previous armor" aria-label="Previous armor"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
   <div aria-live="polite">
-   <div id="suitLabel">01 / 32</div>
+   <div id="suitLabel">01 / 36</div>
    <strong id="suitName">Titan</strong>
    <div id="spec">Balanced</div>
   </div>
@@ -99,8 +99,14 @@
 <section id="hallHud" aria-label="Hall of Armor">
  <div class="hall-top">
   <div class="brand"><svg aria-hidden="true"><use href="#i-wing"/></svg><span>HALL OF ARMOR</span></div>
+  <div class="hall-wings" role="group" aria-label="Workshop wings">
+   <button type="button" data-hall-wing="0" aria-pressed="false">Wing I (01–12)</button>
+   <button type="button" data-hall-wing="1" aria-pressed="false">Wing II (13–24)</button>
+   <button type="button" data-hall-wing="2" aria-pressed="true">Wing III (25–36)</button>
+  </div>
   <button id="hallExit" type="button">Back to menu <kbd>Esc</kbd></button>
  </div>
+ <div id="hallStatus" role="status"></div>
  <div id="hallConsole" hidden>
   <strong>Mission Console</strong>
   <div class="hall-modes">
@@ -136,13 +142,13 @@
    <div id="tetherSkill" aria-label="Flux tether"><svg aria-hidden="true"><use href="#i-tether"/></svg><span>6</span></div>
    <div id="burst" aria-label="Shock wave"><svg aria-hidden="true"><use href="#i-shock"/></svg><span>Q</span></div>
    <div id="rift" aria-label="Fracture"><svg aria-hidden="true"><use href="#i-fracture"/></svg><span>X</span></div>
-   <div id="nanoGunSkill" class="nano-skill" hidden aria-label="Rotary gun"><svg aria-hidden="true"><use href="#i-gun"/></svg><span>Z</span></div>
+   <div id="nanoGunSkill" class="nano-skill" hidden aria-label="Rotary gun"><svg aria-hidden="true"><use href="#i-gun"/></svg><span>7</span></div>
    <div id="nanoRocketSkill" class="nano-skill" hidden aria-label="Rocket pods"><svg aria-hidden="true"><use href="#i-rockets"/></svg><span>I</span></div>
-   <div id="nanoBladeSkill" class="nano-skill" hidden aria-label="Nanoblades"><svg aria-hidden="true"><use href="#i-blades"/></svg><span>-</span></div>
+   <div id="nanoBladeSkill" class="nano-skill" hidden aria-label="Nanoblades"><svg aria-hidden="true"><use href="#i-blades"/></svg><span>Y</span></div>
    <div id="nanoHammerSkill" class="nano-skill" hidden aria-label="Nanohammer"><svg aria-hidden="true"><use href="#i-shock"/></svg><span>8</span></div>
    <div id="nanoShieldSkill" class="nano-skill" hidden aria-label="Nanoshield"><svg aria-hidden="true"><use href="#i-field"/></svg><span>9</span></div>
    <div id="crabSkill" class="nano-skill" hidden aria-label="Crab cannon"><svg aria-hidden="true"><use href="#i-swarm"/></svg><span>0</span></div>
-   <div id="dispSkill" class="nano-skill" hidden aria-label="Displacer cannon"><svg aria-hidden="true"><use href="#i-core"/></svg><span>=</span></div>
+   <div id="dispSkill" class="nano-skill" hidden aria-label="Displacer"><svg aria-hidden="true"><use href="#i-core"/></svg><span>Enter</span></div>
   </div>
  </div>
  <aside id="coach" hidden role="status"></aside>

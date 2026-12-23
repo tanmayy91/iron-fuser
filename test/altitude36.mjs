@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url'
 import {strict as assert} from 'node:assert'
 import {createHash} from 'node:crypto'
 const dir=resolve(process.env.AEGIS_TEST_OUT||'artifacts/v34')
-const exe=[process.env.STEEL_BROWSER,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&existsSync(p))
+const exe=[process.env.STEEL_BROWSER,'/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&existsSync(p))
 const out=join(dir,'altitude')
 mkdirSync(out,{recursive:true})
 const file=resolve('test/diagnostics.html')

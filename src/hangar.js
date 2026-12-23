@@ -318,7 +318,8 @@ export function hangar(world,hero,suits){
   box(gun,0,-.266,.486,1,.139,.058)
   box(steel,0,-.195,.524,1,.018,.036)
   const truss=bake()
-  const balconies=Array.from({length:5},()=>truss.clone())
+  const maxShelves=Math.max(8,Math.ceil(n/6)+2)
+  const balconies=Array.from({length:maxShelves},()=>truss.clone())
   const stands=[],pilots=statues(hero,suits),plate=new T.PlaneGeometry(1.37,.278)
   const cases=new T.Group()
   cases.add(...balconies)
@@ -416,32 +417,39 @@ export function hangar(world,hero,suits){
     // through the gap between the wings, over the shorter front tier.
     const short=h<510
     const span=portrait?.18:.089
-    const bottom=short?.646:.693
-    const pedestal=portrait?Math.min(.0275,.083*ratio):Math.min(short?.06:.069,.041*ratio)
+    const bottom=short?.658:.705
+    const pedestal=portrait?Math.min(.026,.08*ratio):Math.min(short?.056:.064,.039*ratio)
+    const wingCap=n>32?24:16
+    const portraitRows=Math.ceil(n/6)
+    for(const b of balconies)b.visible=false
     for(let i=0;i<n;i++){
       const column=stands[i]
-      const front=!portrait&&i>=16
-      const row=portrait?Math.floor(i/6):front?2:Math.floor(i/8)
+      const front=!portrait&&i>=wingCap
+      const row=portrait?Math.floor(i/6):front?3:Math.floor(i/8)
       const wing=portrait||front?0:i%8<4?-1:1
-      const cols=portrait?6:front?n-16:4
-      const shelf=portrait?row:front?4:row*2+(wing>0?1:0)
-      const slot=front?i-16:i%cols
-      const layoutY=portrait?.457+.078*row:front?bottom:short?.215+.202*row:.222+.215*row
-      const stride=front?.964/cols:portrait?.157:span
-      const depth=portrait?8.23-row*.345:front?6.6:11.86-.46*row
+      const cols=portrait?Math.min(6,n-row*6):front?n-wingCap:4
+      const shelf=portrait?row:front?(wingCap/4):row*2+(wing>0?1:0)
+      const slot=front?i-wingCap:i%4
+      const pSlot=portrait?i%6:slot
+      const layoutY=portrait?(portraitRows>5?.415+.071*row:.457+.078*row):front?bottom:wingCap>16?(short?.155+.168*row:.162+.176*row):(short?.215+.202*row:.222+.215*row)
+      const stride=front?.964/Math.max(1,cols):portrait?.157:span
+      const depth=portrait?8.35-row*.32:front?6.6:11.95-.44*row
       const view=depth*tangent
       const scale=view*pedestal
-      const progress=smoothstep(overview,.04+row*.044,.86+row*.034)
+      const progress=smoothstep(overview,.04+row*.04,.86+row*.03)
       const y=(.5-layoutY-shift-(wing?0:(1-progress)*.73))*view
       const mid=wing*(.3015+(1-progress)*.39)
-      const x=(mid+(slot-(cols-1)*.5)*stride)*ratio*view
+      const x=(mid+(pSlot-(cols-1)*.5)*stride)*ratio*view
       const foot=yEye+y*b-depth*a-scale*1.03
       const depthZ=zEye-y*a-depth*b
       const turn=-Math.atan2(x,zEye-depthZ)
-      if(!slot){
+      if(!pSlot){
         const balcony=balconies[shelf]
-        balcony.position.set(mid*ratio*view,foot,depthZ)
-        balcony.scale.set((cols-1)*stride*ratio*view+1.61*scale,scale,scale)
+        if(balcony){
+          balcony.visible=true
+          balcony.position.set(mid*ratio*view,foot,depthZ)
+          balcony.scale.set((cols-1)*stride*ratio*view+1.61*scale,scale,scale)
+        }
       }
       const lift=Math.max(.08,foot-deckY-.177*scale)
       pose.makeScale(scale,lift,scale)
@@ -509,6 +517,7 @@ export function hangar(world,hero,suits){
     return winner
   }
   return {scene:hall,update,select,pick,screen,
+    statue:i=>pilots[(i+n)%n]?.clone()??null,
     get visibleCount(){return cases.visible?n:1},
     overview(value){expanded=!!value},get isOverview(){return expanded}}
 }

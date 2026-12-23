@@ -4,16 +4,16 @@ import {specials} from './specials.js'
 const V=T.Vector3,down=new V(0,-1,0),up=new V(0,1,0)
 const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp,by=id=>document.getElementById(id)
 const duration={idle:1,pulse:.244,punch:.365,cross:.435,kick:.58,uppercut:.593,parry:.405,somersault:1.04,dodge:.46,backroll:.91,block:.35,hurt:.34,ko:1.04,
-  shock:.63,fracture:1.02,launch:.5,slam:.6,chest:1.1,salvo:1.25,sweep:1.65,flame:.63,beam:.34,lift:.62,carry:.3,throw:.55,airdrop:.94}
+  shock:.63,fracture:1.02,launch:.5,slam:.6,chest:1.1,salvo:1.25,sweep:1.65,nanoblade:.68,flame:.63,beam:.34,lift:.62,carry:.3,throw:.55,airdrop:.94}
 const combo=['punch','cross','kick','uppercut']
-const names={somersault:'Jet rebound',sweep:'Solar sweep',chest:'Core burst',salvo:'Salvo',flame:'Fire jets',dodge:'Evade',backroll:'Back roll',parry:'Riposte',lift:'Lift',carry:'Carry',throw:'Throw',airdrop:'Air drop',block:'Guard',hurt:'Hit',uppercut:'Uppercut',cross:'Cross',punch:'Jab',kick:'Kick',ko:'Offline'}
+const names={somersault:'Jet rebound',sweep:'Solar sweep',nanoblade:'Nanoblades',chest:'Core burst',salvo:'Salvo',flame:'Fire jets',dodge:'Evade',backroll:'Back roll',parry:'Riposte',lift:'Lift',carry:'Carry',throw:'Throw',airdrop:'Air drop',block:'Guard',hurt:'Hit',uppercut:'Uppercut',cross:'Cross',punch:'Jab',kick:'Kick',ko:'Offline'}
 const moveSkills=['chest','salvo','flame','sweep']
-export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city,hero,pos,vel,heading,lateral,eye,pressed,breakAt,debris,kick,knocked,rebound,interceptHit,externalFight,externalRay,externalTarget}){
+export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city,hero,pos,vel,heading,lateral,eye,pressed,breakAt,debris,kick,knocked,rebound,interceptHit,externalFight,externalRay,externalTarget,consumeAmbush}){
  const evadeDir=new V(),tmpV=new V(),palmA=new V(),palmB=new V()
  let hp=100,elapsed=0,phase=0,action='idle',stance=0,dodgeSide=1,chain=0,chainLife=0,invuln=0,parry=0
  let age=0,attackDelivered=false,clears=0,target=null,focused=false,queued=false,bruised=0,comboBonus=0
  let carrying=false,launched=false,liftOrigin=new V(),cargoPos=new V(),cargoDir=new V(),spin=0,flight=0
- let kit,focusPoint=null,air=false,grace=0,cd={chest:0,salvo:0,flame:0,sweep:0,dodge:0},commands=0
+ let kit,focusPoint=null,air=false,grace=0,cd={chest:0,salvo:0,flame:0,sweep:0,nanoblade:0,dodge:0},commands=0
  let kneeDrive=false,connected=false
  let intercept=null,windTime=0,airWind=0,airDrive=0,airReturn=0,airHits=0,jetFired=false
  const recoil=new V()
@@ -61,8 +61,14 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
  function reset(){
    hp=100;grace=invuln=parry=chainLife=chain=clears=bruised=stance=comboBonus=0
    target=focusPoint=null;focused=queued=air=false;airHits=0
-   cd={chest:0,salvo:0,flame:0,sweep:0,dodge:0}
+   cd={chest:0,salvo:0,flame:0,sweep:0,nanoblade:0,dodge:0}
    effects.reset();drop();change('idle');document.body.classList.remove('knocked')
+ }
+ function heal(amount){
+   if(hp<=0||!(amount>0))return 0
+   const before=hp
+   hp=Math.min(100,hp+amount)
+   return hp-before
  }
  function clear(){incidents.clear();reset();document.body.classList.remove('patrol')}
  function start(yaw){
@@ -172,11 +178,14 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
       change('dodge');cd.dodge=.82;sound.trick('dodge',dodgeSide);queued=false;return
     }
     if(k==='KeyK'&&free()){parry=.195;change('block');return}
-    if(k==='Minus'&&kit?.nano){
-      if(cd.sweep>0){notify('Nanoblades   /   '+cd.sweep.toFixed(1)+'s',.8);return}
-      if(free()){
-        change('sweep');cd.sweep=8.5;queued=false;sound.combat('charge')
-        notify(kit.title+'   /   Nanotech blades deployed',1.05);return
+    if(k==='KeyY'&&(kit?.nano||kit?.blades)){
+      if(cd.nanoblade>0){notify('Blades   /   '+cd.nanoblade.toFixed(1)+'s',.8);return}
+      if(free()||combo.includes(action)&&phase>.35){
+        change('nanoblade');cd.nanoblade=2.4;queued=false
+        target=assist(eye(),heading,9.5,-.15)
+        sound.combat('cross')
+        const label=kit?.centurion?'Energizer blades':kit?.stealthCamo?'Stealth blades':'Nanotech blades'
+        notify(kit.title+'   /   '+label,.95);return
       }
     }
     if(k==='KeyJ'){
@@ -206,6 +215,15 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
    }else if(action==='dodge'){
       dest.copy(lateral).multiplyScalar(dodgeSide*(5+11*Math.sin(phase*Math.PI)))
       if(phase<.2)vel.addScaledVector(lateral,dodgeSide*Math.max(0,11-vel.dot(lateral)*dodgeSide)*Math.min(1,dt*38))
+   }else if(action==='nanoblade'){
+      dest.multiplyScalar(.3)
+      if(target&&phase<.52){
+        const d=target.clone().sub(eye())
+        if(!air)d.y=0
+        const reach=Math.min(24,Math.max(0,d.length()-1.35)*12)
+        dest.addScaledVector(d.normalize(),reach)
+        vel.lerp(dest,Math.min(1,dt*22))
+      }else if(phase<.55)dest.addScaledVector(heading,7.5*Math.sin(Math.PI*phase))
    }else if(combo.includes(action)){
       if(air&&(intercept||windTime||recoil.lengthSq())){pursuit(dest,dt);return}
       dest.multiplyScalar(.23)
@@ -231,7 +249,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
     // Let the knee rise before the jets ignite, then keep the fist cocked
     // until the last tenth of a second of the intercept.
     if(windTime&&phase>.18)phase=clamp((elapsed-windTime)/duration[action],.18,1)
-    for(const k in cd)cd[k]-=dt
+    for(const k in cd)cd[k]=Math.max(0,cd[k]-dt)
     if(!hp)return
     invuln-=dt;parry-=dt;chainLife-=dt;grace-=dt;bruised-=dt
     if(bruised<=0)hp=Math.min(100,hp+dt*5.2)
@@ -266,9 +284,9 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
     }
     if(combo.includes(action)&&(intercept||windTime||recoil.lengthSq()))airStrike()
     const nearby=focused||incidents.active&&assist(eye(),heading,11,-1)
-    stance=lerp(stance,+!!(nearby||combo.includes(action)||action==='block'),1-Math.exp(-dt*9))
+    stance=lerp(stance,+!!(nearby||combo.includes(action)||action==='nanoblade'||action==='block'),1-Math.exp(-dt*9))
     focusPoint=focused?assist(eye(),heading,65,.05):null
-    if(combo.includes(action)&&target&&phase<.6)focusPoint=target
+    if((combo.includes(action)||action==='nanoblade')&&target&&phase<.6)focusPoint=target
     if(focusPoint){
        const d=focusPoint.clone().sub(eye())
        const angle=Math.atan2(-d.x,-d.z)-state.yaw
@@ -279,13 +297,14 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
  }
  function punch(){
    const i=combo.indexOf(action),glove=i===2?1:(kit.gauntlet??1)
+   const ambush=consumeAmbush?.()||1
    const range=i>=2?2.94:2.55+(glove-1)*.52
    const pt=intercept?.point??assist(eye(),heading,range,.13)
    const d=pt?pt.clone().sub(eye()).normalize():heading.clone()
    const h=aimTrace(eye(),d,range,.17)
    if(!h)return
    if(h.enemy){
-     const loss=incidents.damage(h.enemy,[24,30,51,54][i]*kit.damage*glove,d,action,h.point)
+     const loss=incidents.damage(h.enemy,[24,30,51,54][i]*kit.damage*glove*ambush,d,action,h.point)
      if(air&&loss>0){
        airHits++;connected=true
        if(i>=2){
@@ -295,11 +314,40 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
        }
      }
    }
-   else if(breakAt(h.point,[1.34,1.59,2.5,2.32][i]*kit.damage*Math.sqrt(glove),d))debris.hit(h.point,h.normal,.35)
+   else if(breakAt(h.point,[1.34,1.59,2.5,2.32][i]*kit.damage*Math.sqrt(glove)*ambush,d))debris.hit(h.point,h.normal,.35)
    fx.hit(h.point,h.normal,.32*glove);fx.flash(h.point,kit.color,1.62*glove,.12)
-   if(glove>1)fx.wave(h.point,2.16)
+   if(glove>1||ambush>1)fx.wave(h.point,2.4*ambush)
    else if(i>=2)fx.wave(h.point,1.84)
    sound.combat('hit',action);kick(i>=2?.114:.066,.065,i>=2?.052:.026)
+ }
+ function bladeSlash(){
+   const ambush=consumeAmbush?.()||1
+   const reach=4.8,center=eye().addScaledVector(heading,2.15)
+   for(const palm of hero.palms){
+     const p=palm.getWorldPosition(new V())
+     fx.flash(p,kit?.centurion?0x9ef6ff:0xffd272,1.9,.09)
+   }
+   fx.wave(center,3.8)
+   if(incidents.active)incidents.area(center,reach,88*kit.damage*ambush,heading,'sweep')
+   // Sample a tight 3-ray horizontal blade arc in front of the forearms so
+   // physical blades carve walls, Invasion relays, and enemy hulls cleanly without 32m beams.
+   let carved=false
+   for(const yawOff of [-.34,0,.34]){
+     const dir=heading.clone().applyAxisAngle(up,yawOff).normalize()
+     const h=aimTrace(eye(),dir,reach,.24)
+     if(!h)continue
+     if(h.enemy){
+       incidents.damage(h.enemy,62*kit.damage*ambush,dir,'sweep',h.point)
+       fx.hit(h.point,h.normal??up,.45);fx.flash(h.point,kit.color,1.4,.08)
+       carved=true
+     }else{
+       if(breakAt(h.point,3.6*kit.damage*ambush,dir,false,'',h))debris.hit(h.point,h.normal??up,.65)
+       fx.hit(h.point,h.normal??up,.55)
+       carved=true
+     }
+   }
+   sound.combat(carved?'hit':'sweep','cross')
+   kick(carved?.115:.055,carved?.11:.045,carved?.035:0)
  }
  function carryFrame(dt,yaw){
     if(!city.cargo){carrying=launched=false;return}
@@ -361,6 +409,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
  function render(dt,yaw){
     if(!hp){indicators();return}
     if(combo.includes(action)&&!attackDelivered&&phase>=.48){punch();attackDelivered=true}
+    if(action==='nanoblade'&&!attackDelivered&&phase>=.34){bladeSlash();attackDelivered=true}
     carryFrame(dt,yaw)
     effects.update(dt,{action,phase,camera,heading,kit,time:age})
     if(incidents.active){
@@ -380,7 +429,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
        if(item.lastElementChild.textContent!==digit)item.lastElementChild.textContent=digit
     }
  }
- return {incidents,aimTrace,sight,assist,hit,hurt,input,update,move,render,start,reset,clear,startAction,
+ return {incidents,aimTrace,sight,assist,hit,hurt,heal,input,update,move,render,start,reset,clear,startAction,
    get state(){return {action,phase,kneeDrive,stance,dodgeSide,airWind,airDrive,airReturn}},get dead(){return hp<=0},get label(){return names[action]},
    get canFire(){return hp>0&&['idle','pulse','beam','launch'].includes(action)},
    get rangedFire(){return action==='beam'||moveSkills.includes(action)},

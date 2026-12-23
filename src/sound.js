@@ -34,7 +34,16 @@ const suits=[
   voice(.79,  'arc',  43,1.08,1.13,1.26,.91,-.071), // Halcyon
   voice(1.07, 'blade',25,.88, .69, 1.59,.42, .017), // Eclipse
   voice(1.13, 'glass',32,.84,1.08,1.64,.73,.079),
-  voice(.73, 'iron',43,1.26,.83,1.24,.39,-.1)
+  voice(.73,  'iron', 43,1.26,.83,1.24,.39,-.1),
+  voice(1.16, 'arc',  24,.89,1.08,1.58,.92,.088), // Mark 50
+  voice(1.22, 'arc',  22,.86,1.12,1.64,1.04,.102), // Bleeding Edge
+  voice(1.05, 'blade',27,.94,1.02,1.46,.82,.058), // Mark 47
+  voice(1.19, 'arc',  23,.91,1.11,1.66,.98,.096), // Mark 85
+  voice(1.44, 'glass',18,.72,1.28,1.78,1.45,.134), // Starboost
+  voice(.58,  'iron', 52,1.38,.74,1.11,.26,-.128), // Hulkbuster
+  voice(1.27, 'glass',25,.78,1.09,1.72,.88,.084), // Rescue
+  voice(1.09, 'blade',21,.64,.48,1.38,.37,.024), // Stealth
+  voice(.91,  'iron', 31,1.14,.96,1.39,.74,-.044) // Silver Centurion
 ]
 
 export function audio(){

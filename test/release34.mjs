@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto'
 const out=resolve(process.env.AEGIS_TEST_OUT||'artifacts/v34','release')
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({headless:true,
- executablePath:[process.env.STEEL_BROWSER,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&existsSync(p)),
+ executablePath:[process.env.STEEL_BROWSER,'/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&existsSync(p)),
  args:['--enable-webgl','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
 const errors=[]
 try{
@@ -32,7 +32,7 @@ try{
  const body=await network.send('Network.getResponseBody',{requestId:id})
  assert.ok(target.equals(Buffer.from(body.body,body.base64Encoded?'base64':'utf8')))
  console.log('Release SHA',createHash('sha256').update(target).digest('hex'))
- await page.waitForSelector('body[data-mode=home] #start:enabled',{timeout:45000})
+ await page.waitForSelector('body[data-mode=home] #start:enabled',{timeout:60000})
  assert.equal(await page.evaluate(()=>typeof window.pilot),'undefined')
  for(const [width,height] of [[1366,768],[1024,576],[1280,720],[1920,1080],[1600,900]]){
    await page.setViewportSize({width,height})

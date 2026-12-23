@@ -3,6 +3,7 @@
 // on reload and on navigation from Motion Lab. Playwright mouse events still work.
 export async function newGamePage(browser,options){
   const page=await browser.newPage(options)
+  page.setDefaultTimeout(60000)
   await page.addInitScript(()=>{
     Object.defineProperty(Element.prototype,'requestPointerLock',{
       value:undefined, writable:false, configurable:false

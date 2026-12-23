@@ -12,6 +12,7 @@ async function playCourse(out) {
   const expected = gates.filter(([x, y]) => Math.hypot(x, y) <= radius).length
   mkdirSync(out, { recursive: true })
   const executablePath = [process.env.STEEL_BROWSER,
+    '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
     'C:/Program Files/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => p && existsSync(p))
   const browser = await chromium.launch({ executablePath, headless: true, args: ['--enable-webgl'] })

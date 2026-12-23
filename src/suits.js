@@ -36,7 +36,11 @@ const manifest=[
   ['Bleeding Edge','Comic nanotech armor',44,150,1.2,.145,[1.02,1.48,1.86]],
   ['Mark 47','Modular combat armor',43,148,.94,.172,[.91,1.36,1.64]],
   ['Mark 85','Endgame nanotech armor',45,158,1.12,.158,[1.04,1.52,1.91]],
-  ['Starboost','Sub-orbital hyper-velocity',50,178,1.02,.18,[.95,1.82,2.15]]
+  ['Starboost','Sub-orbital hyper-velocity',50,178,1.02,.18,[.95,1.82,2.15]],
+  ['Hulkbuster','Mark 44 heavy exo-frame',29,108,1.72,.13,[1.72,1.14,.62]],
+  ['Rescue','Mark 49 drone defense armor',46,162,1.08,.128,[.88,1.54,1.84]],
+  ['Stealth','Mark 15 optical camo armor',47,156,1.14,.118,[.66,1.38,.64]],
+  ['Silver Centurion','Mark 33 heavy munitions',41,146,1.28,.155,[1.14,1.36,1.76]]
 ]
 
 // Gaskets, graphite, shell, edge, accent, underplate, vents, light pipe,
@@ -78,7 +82,15 @@ export const finishes=[
  // Mark 85: deep crimson and warm gold Endgame nanotech with bright energy channels.
  [0x10090b,0x29252a,0x9f1823,0xd5a64c,0xf6d47d,0x570e17,0x07080d,0x7be9ff,0xf1fdff,0xc08c3c,0xffedc4,0x73502d],
  // Starboost (Mark 39): ceramic white, obsidian charcoal, gold visor and icy cyan thrusters.
- [0x090b10,0x1d2028,0xeef2f7,0x2a2f3a,0xd8a84a,0x9aa4b2,0x05070c,0x5be4ff,0xe6fbff,0xc29542,0xffd772,0x6d7786]
+ [0x090b10,0x1d2028,0xeef2f7,0x2a2f3a,0xd8a84a,0x9aa4b2,0x05070c,0x5be4ff,0xe6fbff,0xc29542,0xffd772,0x6d7786],
+ // Hulkbuster (Mark 44): heavy burgundy-crimson exo-plating, warm gold dome trim and high-output cyan-white cores.
+ [0x12090a,0x2b2426,0x8f141e,0xe2b14c,0xf7d274,0x4f0b12,0x080608,0x7ceeff,0xf5ffff,0xc9963b,0xffe8a8,0x6e4e2a],
+ // Rescue (Mark 49): royal metallic sapphire, champagne gold trim, brushed silver and ice-cyan emitters.
+ [0x0a0e1b,0x232d48,0x213b8a,0xe6c37a,0xf5dc9e,0x132257,0x070b18,0x78ecff,0xf2fdff,0xcfa861,0xffe7b3,0x516594],
+ // Stealth (Mark 15 Sneaky): radar-absorbent matte obsidian, dark gunmetal facets and low-observable tactical cyan.
+ [0x050608,0x161920,0x1c2028,0x3c4554,0x526073,0x0e1117,0x030406,0x2ec4e6,0xbaf4ff,0x343d4b,0x1f3645,0x252c38],
+ // Silver Centurion (Mark 33): classic deep crimson armor, brushed titanium-silver shoulders and fiery cyan-white arc core.
+ [0x0e0c10,0x2c3038,0xa81722,0xdce2ea,0xf2f6fa,0x5c0d15,0x08090c,0x66e6ff,0xf0fcff,0xbac2cc,0xe8eef5,0x6d7682]
 ]
 // These drives affect gameplay independently of optional high-detail geometry.
 const hardware={
@@ -90,11 +102,15 @@ const hardware={
   Manta:{carry:.86,tip:'Release Shift and hold W to glide at speed.'},
   Citadel:{gauntlet:1.35,guard:.09,tip:'Punches hit 35% harder. Guard blocks 91% of damage.'},
   Comet:{throttle:7.8,run:5.4,sprint:9.45,tip:'Reach full thrust faster. Sprint speed is 25% lower.'},
-  'Mark 50':{guard:.075,nano:true,tip:'- Nanotech blades · 8 Nanohammer · 9 Nanoshield · 0 Crab cannon · = Displacer. Boost deploys flight vanes.'},
-  'Bleeding Edge':{guard:.065,nano:true,carry:.94,tip:'Comic Bleeding Edge nanotech armor. Adaptive weapons, enhanced flight and a stronger energy guard.'},
-  'Mark 47':{throttle:4.8,run:7.2,sprint:13.1,guard:.21,carry:.08,modularPod:true,tip:'Modular combat armor. Press I for quick twin micro-rockets, faster response, and reinforced plating.'},
-  'Mark 85':{guard:.095,nano:true,refocuser:true,carry:.12,throttle:4.5,tip:'Endgame nanotech armor. Dorsal Lightning Refocuser widens nanohammer shockwaves and boosts adaptive weapons.'},
-  Starboost:{throttle:5.4,carry:.38,highAltitude:true,tip:'Mark 39 sub-orbital armor. Highest top speed, twin dorsal boosters, and rapid recharge above the clouds.'}
+  'Mark 50':{guard:.075,nano:true,tip:'Y Nanoblades · 7 Rotary gun · I Rockets · 8 Hammer · 9 Shield · 0 Crab · Enter Displacer.'},
+  'Bleeding Edge':{guard:.065,nano:true,carry:.94,tip:'Comic Bleeding Edge nanotech. Y Blades · 7 Gun · I Rockets · 8–0 & Enter adaptive weapons.'},
+  'Mark 47':{throttle:4.8,run:7.2,sprint:13.1,guard:.21,carry:.08,modularPod:true,veronica:true,tip:'Modular combat armor. I fires twin micro-rockets · Enter summons Veronica Hulkbuster drop.'},
+  'Mark 85':{guard:.085,nano:true,refocuser:true,veronica:true,carry:.12,throttle:4.5,tip:'Endgame nanotech. Dorsal Lightning Refocuser widens 8 Nanohammer and boosts 7/I/0/Enter weapons.'},
+  Starboost:{throttle:5.4,carry:.38,highAltitude:true,tip:'Mark 39 sub-orbital armor. Highest top speed, twin dorsal boosters, and rapid recharge above 120 m.'},
+  Hulkbuster:{gauntlet:1.65,guard:.06,throttle:3.6,run:6.2,sprint:11.8,hulkbuster:true,heavySlam:true,tip:'Mark 44 heavy exo-frame. +65% punch force, juggernaut charge smashes targets, 8/Enter seismic breaker.'},
+  Rescue:{guard:.07,carry:.91,throttle:5.0,rescueDrones:true,tip:'Mark 49 drone defense armor. 0 deploys 6 escort drones · 9 projects wide repair barrier.'},
+  Stealth:{guard:.14,carry:.42,throttle:5.2,stealthCamo:true,blades:true,tip:'Mark 15 Sneaky. Enter toggles optical camo to drop locks and deal 2.2× ambush hits · Y stealth blades.'},
+  'Silver Centurion':{gauntlet:1.25,guard:.11,throttle:4.4,centurion:true,blades:true,modularPod:true,rotaryGun:true,autoTurret:true,tip:'Mark 33 heavy munitions. Y energizer blades · 0 auto-tracking shoulder gatling · 7 wrist gun · I missiles.'}
 }
 export const suits=manifest.map(([title,spec,cruise,boost,damage,charge,jet],i)=>({
  title,spec,cruise,boost,damage,charge,jet,color:finishes[i][7],
@@ -770,7 +786,8 @@ const drives=[
   [8,0,.28,.14,6],[4,-.78,.13,.22,19],[7,.98,.12,.08,-24],
   [5,-2.14,.36,.086,26],[4,.74,.49,.30,-8],[8,1.07,.28,.126,15],
   [2,-.63,.32,.32,-7],[6,.16,.09,.38,9],[3,2.32,.08,.102,28],
-  [4,-1.16,.41,.13,-13],[6,-.54,.48,.17,16],[8,1.91,.15,.092,-19],[3,-1.69,.23,.23,-12], [7,1.73,.11,.14,18], [5,-.32,.19,.32,-24], [6,.42,.18,.16,22], [7,.28,.24,.13,24], [4,.42,.21,.18,20], [7,.86,.16,.12,25], [8,.12,.22,.19,29]
+  [4,-1.16,.41,.13,-13],[6,-.54,.48,.17,16],[8,1.91,.15,.092,-19],[3,-1.69,.23,.23,-12], [7,1.73,.11,.14,18], [5,-.32,.19,.32,-24], [6,.42,.18,.16,22], [7,.28,.24,.13,24], [4,.42,.21,.18,20], [7,.86,.16,.12,25], [8,.12,.22,.19,29],
+  [8,0,.38,.28,9], [6,1.15,.14,.14,21], [3,-.48,.16,.09,-14], [5,.54,.24,.21,19]
 ]
 function ribbonsGeometry(){
   const p=[],indices=[]
@@ -891,7 +908,8 @@ const movement=[
   [ .27, .09, .38, .11, .19, .13, 5.2, .22, .074],
   [ .31, .33, .19, .48, .11, .02, 4.7,-.09, .136],
   [ .64,-.22, .02, .22, .26, .21, 3.1,-.28, .065],
-  [.17,.21,.65,.16,.13,.087,3.54,.21,.124], [.43,.56,.18,.41,.13,.18,4.35,-.18,.19], [.24,.28,.12,.25,.16,.08,4.8,.16,.12], [.18,.16,.52,.12,.11,.05,4.9,.19,.09], [.12,.18,.24,.18,.12,.06,4.2,.16,.08], [.28,.31,.16,.22,.18,.09,5.1,.23,.12], [.34,.22,.48,.19,.15,.04,3.9,.21,.14]
+  [.17,.21,.65,.16,.13,.087,3.54,.21,.124], [.43,.56,.18,.41,.13,.18,4.35,-.18,.19], [.24,.28,.12,.25,.16,.08,4.8,.16,.12], [.18,.16,.52,.12,.11,.05,4.9,.19,.09], [.12,.18,.24,.18,.12,.06,4.2,.16,.08], [.28,.31,.16,.22,.18,.09,5.1,.23,.12], [.34,.22,.48,.19,.15,.04,3.9,.21,.14],
+  [.46,.52,.14,.58,.24,.08,2.4,.22,.24], [.22,.24,.56,.15,.12,.07,4.4,.18,.1], [.14,.16,.28,.14,.1,.04,5.4,.21,.08], [.31,.35,.22,.34,.19,.11,4.1,.25,.16]
 ]
 export function suitRig(rig){
   const {spine,head,limbs}=rig
@@ -911,17 +929,17 @@ export function suitRig(rig){
   function pose(state,dt){
     if(idx<0)set(0)
     const {time:t=0,fly=0,speed=0,boost=0,phase=0,action='idle',fire=0}=state
-    const [left,right,open,bend,knee,roll,freq,sweep,kick]=movement[idx]
+    const [left,right,open,bend,knee,roll,freq,sweep,kick]=movement[idx]||movement[0]
     const posed=state.statue||state.showcase
     const inAir=posed?0:clip(+fly)
     const beat=sin(t*freq)
-    const active=/^(pulse|beam|flame|salvo|chest|shock|fracture|punch|cross|uppercut|parry|kick|slam)$/.test(action)
+    const active=/^(pulse|beam|flame|salvo|chest|shock|fracture|punch|cross|uppercut|parry|kick|slam|nanoblade)$/.test(action)
     const contact=clip(phase)
     const wind=active?sin(PI*min(1,contact*2.7)):0
     const release=active?sin(PI*clip((contact-.21)/.79)):0
     const cycle=active?clip(max(wind,release)):0
-    const fist=action==='punch'||action==='cross'||action==='uppercut'
-    const solo=action==='pulse'||fist
+    const fist=action==='punch'||action==='cross'||action==='uppercut'||action==='nanoblade'
+    const solo=action==='pulse'||(fist&&action!=='nanoblade')
     const palm=solo||/^(beam|flame|fracture|shock)$/.test(action)
     const attack=posed?0:max(fire,cycle)
     // The trigger alternates, but the melee clip determines which fist leads.
@@ -931,7 +949,7 @@ export function suitRig(rig){
     recovery=posed?0:max(attack,recovery*exp(-ease*16))
     flight=posed?0:flight+(inAir*strength-flight)*(1-exp(-ease*11))
     const clean=1-clip(max(recovery,state.dive||0,abs(sin((state.flip||0)*.5)),abs(sin((state.roll||0)*.5))))
-    const sail=flight*clean*inAir*(action==='sweep'?1-clip(phase*6)*clip((1-phase)*9):1)
+    const sail=flight*clean*inAir*(action==='sweep'||action==='nanoblade'?1-clip(phase*6)*clip((1-phase)*9):1)
     k.t=t;k.glide=posed?(state.statue?.02:.13):flight;k.boost=boost;k.hit=recovery
     if(idx>=18){
       const braking=clip(max(state.arrest||0,abs(state.drift||0),state.airReturn||0))
@@ -956,7 +974,14 @@ export function suitRig(rig){
       const flap=sin(freq*t+s*1.5)
       // Keep the emitted arc level. Each suit changes how the wrist locks,
       // which shoulder leads the opening and how the knees counterbalance.
-      if(action==='sweep'&&idx!==0){
+      if(action==='nanoblade'){
+        const slash=sin(PI*clip(contact))
+        const cross=sin(PI*clip((contact-.14)/.72))
+        arm.rotation.x+=-.85*slash+.38*cross
+        arm.rotation.z+=s*(.78*slash-1.32*cross)
+        elbow.rotation.x+=-.52*slash+.28*cross
+        wrist.rotation.y+=s*(.48*cross-.22*slash)
+      }else if(action==='sweep'&&idx!==0){
         const openArm=sin(PI*clip((contact-.062)/.165))
         const settle=sin(PI*clip((contact-.865)/.135))
         const spin=sin(PI*clip((contact-.18)/.714))

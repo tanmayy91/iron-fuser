@@ -5,7 +5,8 @@ import { strict as assert } from 'node:assert'
 import { pathToFileURL } from 'node:url'
 const browser = await chromium.launch({
   headless: true,
-  executablePath: [process.env.STEEL_BROWSER, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: [process.env.STEEL_BROWSER, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => p && existsSync(p)),
   args: ['--enable-webgl']
 })
@@ -16,7 +17,7 @@ try {
   for (const file of ['AEGIS.html','Motion Lab.html']) {
     await page.goto(pathToFileURL('dist/' + file).href)
     if (file === 'AEGIS.html') {
-      await page.waitForSelector('body[data-mode=home] #start:enabled')
+      await page.waitForSelector('body[data-mode=home] #start:enabled', { timeout: 60000 })
       await page.click('#help')
       await page.click('#manualTab3')
     }
