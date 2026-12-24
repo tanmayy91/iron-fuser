@@ -2,6 +2,9 @@ node_modules/
 dist/
 artifacts/
 coverage/
+.android-signing/
+android/.gradle/
+android/app/build/
 *.log
 *.tmp
 *.bak
