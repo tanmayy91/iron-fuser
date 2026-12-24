@@ -27,16 +27,20 @@ All punctuation/symbol combat bindings (`=` and `-`) have been removed in favor 
 | `9` | Nanoshield / Rescue Wide Repair Barrier (`+30` Armor HP) |
 | `0` | Crab Cannon Array / Rescue 6-Drone Escort Halo / Silver Centurion Auto-Tracking Shoulder Gatling |
 | `Enter` | Energy Displacer Cannon / Veronica Hulkbuster Drop / Hulkbuster Seismic Breaker (`Shift + Enter` Eject) / Stealth Optical Camo |
+| `F3` | Toggle F.R.I.D.A.Y. / J.A.R.V.I.S. / VERONICA Third-Person Tactical AR HUD |
 | `CapsLock` / `F2` | Toggle J.A.R.V.I.S. / F.R.I.D.A.Y. / VERONICA First-Person Tactical Helmet Visor |
+| `F4` / `Shift + F3` | Toggle FPS, frame time, and resolution counter |
 | `←` / `→` *(on Stark Gantry)* | Live field armor hot-swap on Aegis Tower's service pad |
 
 ## New Systems & Bug Fixes
 
-- **Hall of Armor (36 Bays & Gantry Suit-Up)**: Exhibits all **36 real baked 3D suit statues** across **3 switchable 12-bay Workshop Wings** (`Tab` or header wing buttons), with `CanvasTexture` bay plaques, animated holographic gantry suit-up (`E` / `Y` transforms Tony Stark into the selected armor; `X` steps out), mission console launch (`1`–`6`), and full input isolation (`src/hall.js`).
+- **Zero-Freeze Stealth Optical Camo**: Replaced runtime `transparent` / `depthWrite` / `needsUpdate` material mutations with a precompiled `stealthCloak` screen-space dithered refraction shader uniform on `armorMaterial` and Stealth hardware (`src/hero.js`, `src/gear30.js`, `src/main.js`), completely eliminating GPU shader recompilation freezes when pressing `Enter`.
+- **NPC-Based Tony Stark & Biomechanical Walking Animation in Hall of Armor**: Rebuilt Tony Stark directly on the in-game `people21` NPC sculpts (`streetKit`) with a chest Arc Reactor, trimmed Stark goatee, tinted eyewear, full 2-bone IK knee/ankle/elbow/torso/head walking & jogging animations, and live articulated Iron Man stride & flying-plate assembly when suited up (`src/hall.js`).
+- **Effortless Free Mouse Look (No Clicking Required)**: Moving the mouse alone immediately steers where the player looks in both Hall of Armor and flight/ground play (with unlocked cursor delta fallback, Look Sensitivity / Invert Y support, and smooth screen-edge pan assist on laptop trackpads).
+- **Third-Person F.R.I.D.A.Y. / J.A.R.V.I.S. Tactical HUD (`F3`)**: Added a third-person holographic AR HUD mode (`F3`) with Stark corner reticles, left/right armor & flight diagnostic wings (Hull Integrity, Arc Output, Altitude, Airspeed/Mach, G-Load, Threat Radar), a 3D-projected rotating Arc Halo around the suit, 360° compass, and live 3D target lock boxes while keeping the chase camera and visible armor (`src/jarvis-visor.js`, `src/style.css`).
 - **Stark Tower Roof Service Gantry**: Mechanical 4-arm gantry pad on Aegis Tower's open rear apron (`x = -156, z = 184.5`) that repairs `+32 HP/s`, recharges boost, and hot-swaps suits in the field via `←` / `→` (`src/gantry.js`).
-- **J.A.R.V.I.S. / F.R.I.D.A.Y. / VERONICA Tactical Visor**: First-person helmet camera mode (`CapsLock` / `F2`, or Touch `Nano → Visor`) with suit-tinted holographic HUD frame, compass tape, rotating pitch/roll horizon ladder, Mach/G-load telemetry, and 3D-projected target lock boxes (`src/jarvis-visor.js`).
 - **Combat Simulation Overhaul**: Combo streak multiplier (`×1.0` to `×3.0`, resets on taking damage), between-wave nano-repair (`+45` Armor HP & full boost), live `#race` wave/score/combo HUD banner, clean KO/retry counter resyncing, pause-menu CSS alignment, and `localStorage` high-score persistence (`src/arena.js`).
-- **Bug & Geometry Fixes**:
+- **Additional Bug & Geometry Fixes**:
   - Fixed portrait/mobile Hangar `TypeError` crash when displaying more than 30 suits (`src/hangar.js`).
   - Fixed Three.js `Mesh(EdgesGeometry)` rendering artifact on Nanoshield by switching to `LineSegments` + physical gold torus boss (`src/gear30.js`).
   - Replaced the 32 m Solar Sweep beam reuse on nanoblades with a dedicated physical close-quarters `nanoblade` slash action (`src/pilot-actions.js`, `src/motion32.js`).

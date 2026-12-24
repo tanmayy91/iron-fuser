@@ -456,9 +456,24 @@ export function rig30(id,{spine,limbs},{modules,mat,rgb}){
   }
   if(id===34){
     // Stealth (Mark 15 Sneaky): angular low-observable radar-deflecting chines & forearm stealth blades.
-    const obsidian=new T.MeshStandardMaterial({color:0x171b22,metalness:.62,roughness:.36})
-    const slate=new T.MeshStandardMaterial({color:0x36404f,metalness:.74,roughness:.28})
-    const teal=new T.MeshStandardMaterial({color:0x2ec4e6,emissive:0x0e6f8a,emissiveIntensity:1.5,metalness:.3,roughness:.2})
+    const camoU={value:0}
+    const cloakMat=m=>{
+      m.onBeforeCompile=sh=>{
+        sh.uniforms.stealthCloak=camoU
+        sh.fragmentShader='uniform float stealthCloak;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+          if(stealthCloak>.001){
+            float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+            if(ign<stealthCloak*.78)discard;
+            outgoingLight=mix(outgoingLight,vec3(.18,.74,.98),stealthCloak*.55);
+          }
+          #include <opaque_fragment>
+        `)
+      }
+      return m
+    }
+    const obsidian=cloakMat(new T.MeshStandardMaterial({color:0x171b22,metalness:.62,roughness:.36}))
+    const slate=cloakMat(new T.MeshStandardMaterial({color:0x36404f,metalness:.74,roughness:.28}))
+    const teal=cloakMat(new T.MeshStandardMaterial({color:0x2ec4e6,emissive:0x0e6f8a,emissiveIntensity:1.5,metalness:.3,roughness:.2}))
     for(const side of [-1,1]){
       const fin=new T.Group();fin.name='Stealth dorsal chine '+side
       const main=new T.Mesh(new T.BoxGeometry(.045,.46,.18),obsidian)
@@ -468,7 +483,8 @@ export function rig30(id,{spine,limbs},{modules,mat,rgb}){
       const slit=new T.Mesh(new T.BoxGeometry(.016,.24,.018),teal)
       slit.position.set(side*.145,.39,.232);slit.rotation.set(.16,side*.18,-side*.22);fin.add(slit)
       modules.push({mesh:fin,parent:spine,s:side,driver(_mesh,_side,k,state){
-        const camo=Math.max(0,Math.min(1,state.stealthCamo||0))
+        const camo=state.showcase||state.statue?0:Math.max(0,Math.min(1,state.stealthCamo||0))
+        camoU.value=camo
         teal.emissiveIntensity=camo>.05?0.45+.35*Math.sin(k.t*9):1.5
       }})
     }

@@ -139,7 +139,7 @@ async function launch(){
  // The first strike out of camo deals ambush damage and drops the cloak.
  function consumeAmbush(){
    if(!ambushReady)return 1
-   ambushReady=false;stealthCamoOn=false;stealthCD=5.5;setStealthVisual(false)
+   ambushReady=false;stealthCamoOn=false;stealthCD=5.5
    notify('Stealth ambush   /   2.2× damage',1.1)
    return 2.2
  }
@@ -150,14 +150,14 @@ async function launch(){
    kick:(amount,light,hold=0)=>{shake=Math.max(shake,amount);glare=Math.max(glare,light);stutter=Math.max(stutter,hold)},
   knocked:()=>{
     by('retry').firstElementChild.textContent=invasion.active?'Retry invasion':arena.active?'Retry combat sim':actions.incidents.active?'Retry patrol':'Retry encounter'
-    stealthCamoOn=ambushReady=false;setStealthVisual(false)
+    stealthCamoOn=ambushReady=false
     document.body.classList.add('knocked');gear.clear();clearKeys()
     flying=false;landed=true;diving=false;vel.setScalar(0)
     if(document.pointerLockElement===canvas)document.exitPointerLock()
   }})
  const stats=createStats({pos,vel,city,actions,blocks,enabled:!stepping,click:()=>sound.click()})
  const acro=flightMoves(sound)
- let boostLift=0,flightAngle=0,roofTone=0
+ let boostLift=0,flightAngle=0,roofTone=0,lastMouseX=null,lastMouseY=null,mouseEdgeX=0,mouseEdgeY=0
  function overview(on){
    if(mode!=='home')return
    if(on)lockSuit()
@@ -222,24 +222,6 @@ async function launch(){
  const direction=(a,b)=>new V(-Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b))
  function eye(){return pos.clone().addScaledVector(up,1.03)}
  function notify(text,seconds=2){by('status').textContent=text;notice=seconds}
- // Optical camo fades every armor material on the worn suit and restores
- // the original transparency settings when the cloak drops.
- const camoMaterials=new Map()
- function setStealthVisual(on){
-   if(on){
-     hero.root.traverse(o=>{
-       if(!o.isMesh)return
-       for(const m of Array.isArray(o.material)?o.material:[o.material]){
-         if(!m||camoMaterials.has(m))continue
-         camoMaterials.set(m,{transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite})
-         m.transparent=true;m.opacity=Math.min(m.opacity,.28);m.depthWrite=false;m.needsUpdate=true
-       }
-     })
-   }else{
-     for(const [m,s] of camoMaterials){m.transparent=s.transparent;m.opacity=s.opacity;m.depthWrite=s.depthWrite;m.needsUpdate=true}
-     camoMaterials.clear()
-   }
- }
  function resetSpecialty(){
    nanoGunTime=nanoGunCD=nanoGunShot=nanoGunPose=nanoGunRounds=0
    nanoRocketTime=nanoRocketCD=nanoRocketShot=nanoRocketPose=0
@@ -247,7 +229,7 @@ async function launch(){
    dispTime=dispCD=dispPose=0;dispFired=false
    rescueDroneTime=rescueDroneCD=rescueDronePose=rescueDroneShot=0
    autoTurretTime=autoTurretCD=autoTurretPose=autoTurretShot=turretYaw=0
-   stealthCamoPose=stealthCD=0;stealthCamoOn=ambushReady=false;setStealthVisual(false)
+   stealthCamoPose=stealthCD=0;stealthCamoOn=ambushReady=false
    veronicaCD=juggernautCD=breakerCD=barrierCD=0
  }
  // live=true swaps armor in the field (Stark Gantry, Veronica drop, Hall
@@ -592,7 +574,7 @@ async function launch(){
    heading.copy(direction(yaw,pitch));lateral.set(Math.cos(yaw),0,-Math.sin(yaw))
    camDist=4.26;offset=.82;view.shadow()
  }
- function clearKeys(){touch?.clear();deckLoad=0;gear.release(true);preload=0;keys.clear();lmb=rmb=winding=queuedShot=false}
+ function clearKeys(){touch?.clear();deckLoad=0;gear.release(true);preload=0;keys.clear();lmb=rmb=winding=queuedShot=false;lastMouseX=lastMouseY=null;mouseEdgeX=mouseEdgeY=0}
  function requestLock(){
    if(stepping||touch?.enabled||document.body.dataset.input==='gamepad')return
    if(document.pointerLockElement!==canvas){
@@ -740,7 +722,7 @@ async function launch(){
    if(lighting==null&&view.dusk)view.sunset(false)
    arena.start(pos,yaw,true)
  }
- const hall=createHall({suits,finishes,sound,statue:i=>bay.statue?.(i)??null,environment:bay.scene.environment,
+ const hall=createHall({suits,finishes,sound,hero,canvas,statue:i=>bay.statue?.(i)??null,environment:bay.scene.environment,
    onEquip:i=>{setSuit(i,false,true);notify(suits[i].title+'   /   Equipped',1.0)},
    onLaunch:m=>{document.body.dataset.mode='home';by(m)?.click()},
    onExit:()=>{document.body.dataset.mode=mode}})
@@ -836,9 +818,8 @@ async function launch(){
    if(!stealthCamoOn&&stealthCD>0)return notify('Optical camo   /   '+stealthCD.toFixed(1)+'s',.8)
    stealthCamoOn=!stealthCamoOn
    ambushReady=stealthCamoOn
-   setStealthVisual(stealthCamoOn)
    if(!stealthCamoOn)stealthCD=3.2
-   fx.flash(eye(),0x62d9ff,1.2,.09);sound.click()
+   sound.click()
    notify(stealthCamoOn?'Stealth camo   /   Cloaked · Next hit deals 2.2×':'Stealth camo   /   Deactivated',1.2)
  }
  addEventListener('keydown',e=>{
@@ -848,7 +829,7 @@ async function launch(){
    if(k==='Comma'&&!stats.open&&!by('guide').open&&!e.repeat&&!e.ctrlKey&&!e.metaKey){
      e.preventDefault();options.open();return
    }
-   if(k==='F3'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+   if((k==='F4'||k==='F3'&&e.shiftKey)&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
      e.preventDefault()
      if(!e.repeat){meter.hidden=!meter.hidden;options.saveMeter(!meter.hidden);meter.textContent='FPS';frames=msTotal=0}
      return
@@ -892,10 +873,16 @@ async function launch(){
    }
    // Laptop-friendly armor bindings: letters, digits and Enter only.
    // Z stays the 180° Flight Reversal on every suit.
+   if(k==='F3'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+     e.preventDefault()
+     visor.toggleThird(kit)
+     hero.root.visible=true
+     return
+   }
    if(k==='CapsLock'||k==='F2'){
      e.preventDefault()
      visor.toggle(kit)
-     if(!visor.active)hero.root.visible=true
+     if(!visor.fpv)hero.root.visible=true
      return
    }
    if(gantry.occupied&&(k==='ArrowLeft'||k==='ArrowRight')){gantry.swap(k==='ArrowRight'?1:-1);return}
@@ -1029,7 +1016,20 @@ async function launch(){
    }
  })
  addEventListener('keyup',e=>{if(pad.down(e.code)||touch?.down(e.code))return;keys.delete(e.code);if(e.code==='Digit6')gear.release()})
- addEventListener('mousemove',e=>lookMove(e.movementX,e.movementY))
+ addEventListener('mousemove',e=>{
+   let mx=e.movementX,my=e.movementY
+   if(!document.pointerLockElement&&typeof e.clientX==='number'){
+     if(!mx&&!my&&lastMouseX!==null){mx=e.clientX-lastMouseX;my=e.clientY-lastMouseY}
+     lastMouseX=e.clientX;lastMouseY=e.clientY
+     if(e.isTrusted&&mode==='play'&&innerWidth>0&&innerHeight>0){
+       const ux=e.clientX/innerWidth,uy=e.clientY/innerHeight
+       mouseEdgeX=ux<.04?-(1-ux/.04):ux>.96?(ux-.96)/.04:0
+       mouseEdgeY=uy<.05?-(1-uy/.05):uy>.95?(uy-.95)/.05:0
+     }else mouseEdgeX=mouseEdgeY=0
+   }else{lastMouseX=lastMouseY=null;mouseEdgeX=mouseEdgeY=0}
+   const ctrl=model.controls,sens=ctrl.sensitivity||1,inv=ctrl.invertY?-1:1
+   lookMove(mx*sens,my*sens*inv)
+ })
  function lookMove(mx,my){
    if(mode!=='play'||actions.dead)return
    if(pier.riding){pier.look(clamp(mx,-160,160),clamp(my,-160,160));return}
@@ -1080,6 +1080,10 @@ async function launch(){
    const look=+pressed('ArrowLeft')-pressed('ArrowRight')
    yaw+=look*dt*1.96+aero.reversal(dt)
    pitch=clamp(pitch+(+pressed('ArrowUp')-pressed('ArrowDown'))*dt*1.46,-1.43,1.43)
+   if(!document.pointerLockElement&&(mouseEdgeX||mouseEdgeY)){
+     const ctrl=model.controls,sens=ctrl.sensitivity||1,inv=ctrl.invertY?-1:1
+     lookMove(mouseEdgeX*dt*820*sens,mouseEdgeY*dt*520*sens*inv)
+   }
    // The approach pad and the tunnel share a centerline. Arm on foot,
    // including after flying in from the river or landing on the open pad.
    const onDeck=!flying&&Math.abs(pos.x-deck.x)<4.4&&pos.z<=deck.apron&&pos.z>deck.exit&&Math.abs(pos.y-deck.top-.17)<.22
@@ -1495,7 +1499,7 @@ async function launch(){
      const vibY=(Math.sin(shakeTime*5.1+2.1)+.22*Math.sin(shakeTime*8.2))*flightShake*.0045*cameraDamp
      const vibZ=Math.sin(shakeTime*3.4+1.1)*flightShake*.003*cameraDamp
      const rollAngle=bank*(.13+aero.drift*.27)-.26*aero.slip*(1-aim)+.062*Math.sin(aero.roll)+shake*Math.cos(shakeTime*95)*.045+Math.sin(shakeTime*4.8)*flightShake*.012*cameraDamp
-     if(visor.active&&!pier.riding&&!actions.dead){
+     if(visor.fpv&&!pier.riding&&!actions.dead){
        hero.root.visible=false
        visor.applyCamera(pos,heading,lateral,up,yaw,pitch,rollAngle,boost,aim,vibX,vibY)
        return
@@ -1691,7 +1695,7 @@ async function launch(){
      }
      if(gantry.intact&&!gantry.occupied&&(combatStats.hp<95||power<.7))
        targets.push({x:gantry.position.x,y:gantry.position.y+1.2,z:gantry.position.z,label:'STARK GANTRY',kind:'friendly'})
-     visor.update({kit,pos,yaw,pitch,roll:bank*.22,speed:vel.length(),accel:cameraAccel,camo:stealthCamoOn,drones:rescueDroneTime>0,turret:autoTurretTime>0,targets})
+     visor.update({kit,pos,yaw,pitch,roll:bank*.22,speed:vel.length(),accel:cameraAccel,hp:combatStats.hp,power,flying,camo:stealthCamoOn,drones:rescueDroneTime>0,turret:autoTurretTime>0,targets})
    }
    scene.userData.speedLines=boost*boost;by('flash').style.opacity=glare
    const lockTarget=(actions.incidents.active||invasion.active)&&actions.assist(eye(),heading,140,.92)
@@ -1809,12 +1813,12 @@ async function launch(){
      port.update(dt,pos,vel,flying,!flying&&landed)
      port.separate(pos,vel)
      scene.userData.classicFlight=mode==='play'&&!invasion.active&&!course.active&&!actions.incidents.active
-     pose(dt);cameraFrame(dt)
      if(hall.active){
        hall.update(dt,view.renderer)
        if(!stepping)requestAnimationFrame(frame)
        return
      }
+     pose(dt);cameraFrame(dt)
      if(mode==='play'){
        actions.render(dt,yaw);arena.update(dt,pos,yaw);if(!actions.dead)activateRift(dt);shoot();gear.draw();course.update(dt,eye(),camera,notify,sound.click);hud(dt);rideInfo()
      }else{

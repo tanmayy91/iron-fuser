@@ -25,6 +25,19 @@ body[data-mode=play] #menu,body[data-mode=hall] #menu,body:not([data-mode=play])
 #hallPrompt{position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);max-width:92vw;overflow:hidden;text-overflow:ellipsis;padding:10px 18px;border-radius:6px;background:#071324d8;border:1px solid #89e8ff55;font-size:12px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 #visorHud{--visor-tint:#7ae2ff;position:fixed;inset:0;pointer-events:none;z-index:1}
 .visor-frame{position:absolute;inset:1.8vh 1.6vw;border-radius:42px/56px;border:1.5px solid color-mix(in srgb,var(--visor-tint) 48%,transparent);box-shadow:inset 0 0 65px color-mix(in srgb,var(--visor-tint) 18%,transparent),inset 0 0 140px #020914aa}
+#visorHud[data-view=third] .visor-frame{border:none;box-shadow:inset 0 0 55px color-mix(in srgb,var(--visor-tint) 10%,transparent)}
+.visor-corners,.visor-wing{display:none}
+#visorHud[data-view=third] .visor-corners{display:block;position:absolute;inset:2.8vh 2.4vw}
+.visor-corners i{position:absolute;width:34px;height:34px;border-color:color-mix(in srgb,var(--visor-tint) 72%,transparent);border-style:solid;border-width:0}
+.visor-corners i:nth-child(1){top:0;left:0;border-top-width:2px;border-left-width:2px}
+.visor-corners i:nth-child(2){top:0;right:0;border-top-width:2px;border-right-width:2px}
+.visor-corners i:nth-child(3){bottom:0;left:0;border-bottom-width:2px;border-left-width:2px}
+.visor-corners i:nth-child(4){bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}
+#visorHud[data-view=third] .visor-wing{display:block;position:absolute;top:50%;transform:translateY(-50%);padding:10px 14px;background:#04111fa8;border-color:color-mix(in srgb,var(--visor-tint) 58%,transparent);border-style:solid;border-width:0;color:#d6f5ff;font:600 10.5px/1.65 Type,monospace;letter-spacing:.14em;white-space:pre;font-variant-numeric:tabular-nums;backdrop-filter:blur(4px)}
+.visor-wing-l{left:2.6vw;border-left-width:2px;border-radius:0 6px 6px 0}
+.visor-wing-r{right:2.6vw;border-right-width:2px;border-radius:6px 0 0 6px;text-align:right}
+.visor-halo{position:absolute;width:96px;height:96px;border-radius:50%;border:1.2px dashed color-mix(in srgb,var(--visor-tint) 62%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--visor-tint) 22%,transparent)}
+.visor-halo span{position:absolute;left:104%;top:12%;white-space:nowrap;font:700 9.5px/1.2 Type,monospace;letter-spacing:.12em;color:var(--visor-tint);background:#04111fb8;padding:2px 6px;border-radius:3px;border-left:1.5px solid var(--visor-tint)}
 .visor-top{position:absolute;top:4.2vh;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;padding:6px 18px;border-radius:99px;background:#04111fb8;border:1px solid color-mix(in srgb,var(--visor-tint) 45%,transparent);font-size:11px;letter-spacing:.15em;color:var(--visor-tint)}
 .visor-compass{color:#fff;font-weight:800;font-size:13px;padding:0 10px;border-left:1px solid #ffffff30;border-right:1px solid #ffffff30;font-variant-numeric:tabular-nums}
 .visor-ladder{position:absolute;left:50%;top:50%;width:220px;height:120px;transform:translate(-50%,-50%);opacity:.48}
@@ -36,6 +49,7 @@ body[data-mode=play] #menu,body[data-mode=hall] #menu,body:not([data-mode=play])
 .visor-lock[data-kind=relay],.visor-lock[data-kind=capital]{border-color:#ffbd52;color:#ffd992}
 .visor-lock b{font-size:9px;letter-spacing:.11em;text-transform:uppercase;white-space:nowrap}
 .visor-lock small{font-size:9px;letter-spacing:.08em;color:#fff;align-self:flex-end;font-variant-numeric:tabular-nums}
+@media(max-width:760px){#visorHud[data-view=third] .visor-wing,.visor-halo span{display:none}}
 
 /* Flight deck */
 #menu{background:linear-gradient(90deg,#03070df7 0%,#030811ee 19%,#030814ac 25%,transparent 36%),linear-gradient(0deg,#02060dfc,rgba(2,7,14,.86) 6%,transparent 23%,transparent 85%,#02060daa)}

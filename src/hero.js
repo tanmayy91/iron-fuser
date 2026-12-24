@@ -15,7 +15,7 @@ import {armor25} from './armor25.js';
 function armorMaterial() {
   const detail={value:0},finishMap={value:null};
   const current={value:new THREE.Vector3()};
-  const shade={value:0}, studio={value:0}, forward={value:0}, nozzle={value:0};
+  const shade={value:0}, studio={value:0}, forward={value:0}, nozzle={value:0}, camo={value:0};
   const colors = finishes[0].map(c => new THREE.Color(c));
   const finish = [
     [.68,.12,0],[.34,.81,0],[.219,.815,0],[.22,.88,0],
@@ -32,6 +32,7 @@ function armorMaterial() {
     shader.uniforms.studio=studio;
     shader.uniforms.forwardLean=forward;
     shader.uniforms.flightGlow=nozzle;
+    shader.uniforms.stealthCloak=camo;
     shader.uniforms.suitCurrent=current;
     shader.uniforms.driveTint={value:colors[7]};
     shader.uniforms.plateColors = {value:colors};
@@ -51,7 +52,7 @@ function armorMaterial() {
       vTrim = step(8.5,plateIndex)+1.-step(.5,abs(plateIndex-3.));
       vGold = 1.0-step(.5,abs(plateIndex-10.0));
     `);
-    shader.fragmentShader = 'uniform vec3 suitCurrent,driveTint; uniform sampler2D finishMap; uniform float titanDetail, cover, studio, forwardLean, flightGlow; varying vec3 vPlate, vFinish, vCastPos; varying float vGold, vZone, vTrim;\n' + shader.fragmentShader
+    shader.fragmentShader = 'uniform vec3 suitCurrent,driveTint; uniform sampler2D finishMap; uniform float titanDetail, cover, studio, forwardLean, flightGlow, stealthCloak; varying vec3 vPlate, vFinish, vCastPos; varying float vGold, vZone, vTrim;\n' + shader.fragmentShader
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vPlate;')
       .replace('#include <roughnessmap_fragment>', `
         // Attenuate the tiny abrasion pattern with distance to avoid sparkle.
@@ -252,10 +253,15 @@ function armorMaterial() {
         vec3 glow34=mix(driveTint,vec3(1.),.092);
         outgoingLight+=glow34*amount*(bevel+metalGlint+slot*1.95);
       }
+      if(stealthCloak>.001){
+        float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        if(ign<stealthCloak*.78)discard;
+        outgoingLight=mix(outgoingLight,vec3(.16,.72,.98)*(rim*1.4+.18),stealthCloak*.65);
+      }
       #include <opaque_fragment>
     `);
   };
-  return {material, current, shade, studio, forward, nozzle, detail, finishMap, energy(value) {
+  return {material, current, shade, studio, forward, nozzle, camo, detail, finishMap, energy(value) {
     finish[7].z=1.9*value;finish[8].z=3.3*value;
   }, set(i) {colors.forEach((color,k) => color.setHex(finishes[i][k]));}};
 }
@@ -1704,6 +1710,7 @@ export function createHero(scene) {
     const value=suits[i]?i:0;
     if(suit===value)return;
     suit=value;
+    armor.camo.value=0;
     assembly.close();
     armor.set(suit);
     wardrobe.set(suit);
@@ -1714,6 +1721,7 @@ export function createHero(scene) {
     titan?.lod(state);
     const q=state.cover||0;
     armor.studio.value=state.showcase&&suit===0?1:0;
+    armor.camo.value=state.showcase||state.statue?0:Math.max(0,Math.min(1,state.stealthCamo||0));
     armor.shade.value=q*(.84+.16*Math.cos(root.position.z*1.396));
     motion.pose(dt,state,suit);
     const feedback=motion.feedback;
