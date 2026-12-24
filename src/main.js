@@ -1685,6 +1685,7 @@ async function launch(){
          setText(dispEl.lastElementChild,dispCD>0?dispCD.toFixed(1):'Enter')
        }
      }
+     if(touch?.enabled)touch.sync()
    }
    if(visor.active){
      const targets=[]
@@ -1723,7 +1724,8 @@ async function launch(){
    overview:()=>bay.isOverview,pause,rotate:angle=>{displayYaw+=angle},aim:lookMove,shoot:shootButton,
    options:()=>model.controls,changed:(label,family)=>options.connection(label,family)})
  touch=touch33({canvas,mode:()=>mode,aim:lookMove,shoot:shootButton,pause,
-   riding:()=>!!pier.riding,dead:()=>actions.dead,options:()=>model.controls})
+   riding:()=>!!pier.riding,dead:()=>actions.dead,options:()=>model.controls,
+   suit:()=>kit,gantry:()=>gantry.occupied,eject:()=>priorVeronicaSuit>=0})
  graphics(model.video)
  setSuit(0,true);menu()
  pose(.8);cameraFrame(.01);view.showcase(bay.scene)

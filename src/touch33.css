@@ -17,7 +17,28 @@ body.touch33[data-mode=play]:not(.knocked) #touch33{
  position:absolute;bottom:0;right:0;display:grid;grid-template-columns:repeat(3,var(--ts));
  gap:var(--tg);pointer-events:none
 }
-.touch33.riding #touch33 [data-bank]{display:none}
+.touch33.riding #touch33 :is([data-bank],#touchQuick33){display:none}
+#touch33 [hidden]{display:none!important}
+#touchQuick33{
+ position:absolute;right:0;bottom:calc(3 * var(--ts) + 3 * var(--tg));
+ display:flex;gap:var(--tg);justify-content:flex-end;align-items:center;pointer-events:none
+}
+#touchQuick33 button{
+ width:auto;min-width:clamp(38px,11vmin,50px);height:clamp(30px,8.6vmin,38px);
+ padding:0 8px;flex-direction:row;gap:4px;border-radius:11px;
+ font-size:clamp(8px,2vmin,10px)
+}
+#touchQuick33 button svg{width:15px;height:15px;flex:none}
+#touchQuick33 button.suit-ready{
+ border-color:#ffdb91cc;background:linear-gradient(135deg,#5a3e24e0,#1c2432e0);
+ box-shadow:0 0 10px #ffb44744,inset 0 0 0 1px #ffd27a33
+}
+#touchQuick33 button.suit-ready svg{color:#ffd78a}
+#touchQuick33 button.active{
+ background:linear-gradient(145deg,#17617c,#086582df);color:#fff;border-color:#ccf7ff;
+ box-shadow:0 0 14px #41c5fa77,inset 0 0 0 2px #baf5ff30
+}
+#touchQuick33 button.active svg{color:#fff}
 #touch33 button{
  pointer-events:auto;position:relative;width:var(--ts);height:var(--ts);
  flex-direction:column;gap:3px;padding:0;
@@ -39,8 +60,11 @@ body.touch33[data-mode=play]:not(.knocked) #touch33{
  border-radius:50%;border-color:#ffdb91ba;background:linear-gradient(135deg,#5b402bd6,#211921de);
  box-shadow:0 0 0 2px #1c223756,inset 0 0 0 3px #ffcd7216
 }
-#touch33 :is([data-touch="Fire"],[data-touch="Laser"],[data-touch="ShiftLeft"],[data-bank="skills"] [data-meter$="Skill"]) svg{color:#ffd78a}
-#touch33 [data-bank="skills"] :is([data-touch="Digit5"],[data-touch="Digit6"]) svg{color:#80eeff}
+#touch33 :is([data-touch="Fire"],[data-touch="Laser"],[data-touch="ShiftLeft"],[data-bank="skills"] [data-meter$="Skill"],[data-bank="nano"] [data-touch="Shift+Enter"]) svg{color:#ffd78a}
+#touch33 [data-bank="nano"] [data-touch="Shift+Enter"]{
+ border-color:#ffbd52c8;background:linear-gradient(135deg,#5b3a24de,#211820de)
+}
+#touch33 [data-bank="skills"] :is([data-touch="Digit5"],[data-touch="Digit6"]) svg,#touch33 [data-bank="nano"] :is([data-touch="Digit9"],[data-touch="Enter"]) svg{color:#80eeff}
 #touch33 button.charged,#touch33 button.held{
  background:linear-gradient(145deg,#17617c,#086582df);color:white;border-color:#ccf7ff;
  box-shadow:0 0 14px #41c5fa77,inset 0 0 0 2px #baf5ff30
