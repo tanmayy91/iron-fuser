@@ -1,0 +1,83 @@
+/* Story Mode & J.A.R.V.I.S. radio subtitle banner */
+body:not([data-mode=home]) #story{display:none}
+.actions #story i{color:#82e8fe;background:linear-gradient(145deg,#132c42,#0d1b2c);border-color:#82e8fe55}
+.actions #story small{color:#a8d9f0}
+#touchQuick33 button[data-touch="Voice"].voice-muted{color:#ffb283;border-color:rgba(255,178,131,.55)}
+#touchQuick33 button[data-touch="Voice"].voice-muted svg{color:#ffb283}
+
+#jarvisBanner{
+ position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);
+ width:min(92vw,540px);padding:10px 14px 12px;border-radius:14px;z-index:8;
+ background:linear-gradient(135deg,rgba(14,32,52,.9),rgba(7,16,28,.9));
+ border:1px solid rgba(130,232,254,.42);
+ box-shadow:0 8px 28px rgba(0,8,20,.55),inset 0 1px rgba(255,255,255,.12);
+ color:#f0f8ff;pointer-events:auto;backdrop-filter:blur(8px);
+ animation:jvIn .22s ease-out
+}
+body[data-mode=play] #jarvisBanner[hidden]{display:none!important}
+body:not([data-mode=play]) #jarvisBanner{display:none!important}
+@keyframes jvIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.jv-head{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.jv-tag{font:700 11px/1 Display,sans-serif;letter-spacing:.14em;color:#82e8fe;text-transform:uppercase}
+.jv-wave{display:inline-flex;align-items:center;gap:2px;height:12px}
+.jv-wave i{display:block;width:2px;height:4px;border-radius:2px;background:#82e8fe;opacity:.45;transition:height .15s,opacity .15s}
+#jarvisBanner.speaking .jv-wave i{opacity:1;animation:jvBar .7s ease-in-out infinite alternate}
+#jarvisBanner.speaking .jv-wave i:nth-child(2){animation-delay:.12s}
+#jarvisBanner.speaking .jv-wave i:nth-child(3){animation-delay:.24s}
+#jarvisBanner.speaking .jv-wave i:nth-child(4){animation-delay:.36s}
+@keyframes jvBar{from{height:3px}to{height:12px}}
+#jarvisBanner.muted .jv-wave i{background:#ff9f72;opacity:.55;animation:none}
+#jarvisBanner.muted .jv-tag{color:#ffb692}
+#jarvisMute{
+ margin-left:auto;width:28px;height:28px;padding:0;display:grid;place-items:center;
+ border-radius:8px;border:1px solid rgba(193,224,255,.32);background:rgba(20,44,68,.85);color:#dff4ff;cursor:pointer
+}
+#jarvisMute:hover,#jarvisMute:focus-visible{border-color:#82e8fe;background:#1a4768}
+#jarvisMute svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#jarvisBanner.muted #jarvisMute{color:#ffb283;border-color:rgba(255,178,131,.45)}
+.jv-text{margin:0;font:500 13.5px/1.38 Type,sans-serif;color:#eef7ff;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+
+/* On touch/landscape phones, place the radio banner safely below the status line so
+   it never overlaps the bottom-left meters, left joystick, or right 3x3 combat pad. */
+body.touch33 #jarvisBanner{
+ bottom:auto;top:calc(var(--tt) + 46px);width:min(60vw,430px);
+ padding:7px 10px 8px;border-radius:11px;animation-name:jvInTop
+}
+@keyframes jvInTop{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+body.touch33 .jv-head{margin-bottom:3px}
+body.touch33 .jv-text{font-size:11.5px;line-height:1.3}
+body.touch33 #jarvisMute{width:26px;height:26px}
+
+/* Chapter completion debrief overlay */
+#storyDebrief{
+ position:fixed;inset:0;z-index:14;display:grid;place-items:center;
+ background:rgba(4,10,20,.68);backdrop-filter:blur(7px);padding:16px
+}
+#storyDebrief[hidden]{display:none!important}
+#storyDebrief .debrief-card{
+ width:min(92vw,440px);padding:clamp(20px,4vw,30px);border-radius:18px;
+ background:linear-gradient(145deg,rgba(20,42,64,.96),rgba(9,19,32,.96));
+ border:1px solid rgba(255,195,88,.55);
+ box-shadow:0 16px 48px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.15);
+ color:#f4fbff;text-align:center
+}
+#storyDebrief small{display:block;font:700 11px/1 Display,sans-serif;letter-spacing:.18em;color:#ffc358;text-transform:uppercase;margin-bottom:8px}
+#storyDebrief h2{margin:0 0 8px;font:800 clamp(24px,5vw,34px)/1.05 Display,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#storyDebrief p{margin:0 0 16px;font:500 14px/1.45 Type,sans-serif;color:#bdd5e8}
+#storyDebrief .debrief-stats{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px;
+ padding:11px;border-radius:12px;background:rgba(5,14,25,.55);border:1px solid rgba(193,224,255,.18)
+}
+#storyDebrief .debrief-stats div{display:flex;flex-direction:column;gap:3px}
+#storyDebrief .debrief-stats span{font:600 10px/1 Type,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8bb3d1}
+#storyDebrief .debrief-stats b{font:700 20px/1.1 Display,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#storyDebrief .debrief-actions{display:flex;gap:10px;justify-content:center}
+#storyDebrief .debrief-actions button{
+ flex:1;height:44px;border-radius:11px;font:700 14px/1 Display,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer
+}
+#storyReplay{
+ background:linear-gradient(115deg,#ffdc89,#ffb83d 65%,#ff9b27);color:#1a1b22;border:1px solid #ffda84
+}
+#storyMenu{
+ background:rgba(20,42,64,.9);color:#eaf6ff;border:1px solid rgba(193,224,255,.35)
+}
