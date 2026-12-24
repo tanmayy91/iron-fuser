@@ -60,9 +60,7 @@ Open [the game](http://127.0.0.1:4173/) or [Motion Lab](http://127.0.0.1:4173/la
 
 ## Android APK
 
-The **Build Android APK** workflow packages the self-contained game in a fullscreen WebView and uploads a signed APK. It runs on pushes to `main` or can be started from the Actions tab with **Run workflow**. Download the `aegis-android-apk` artifact from the completed run.
-
-Before the first run, add the repository Actions secret `ANDROID_KEYSTORE_PASSWORD` (at least 12 characters; generate one locally with `openssl rand -base64 32`). The workflow creates a password-protected signing keystore on its first run and reuses it from the Actions cache; keep the password safe and unchanged so later APKs retain the same signing identity. Each run also uploads an encrypted `aegis-android-signing-backup` artifact for up to 90 days. For recovery after cache eviction, save that artifact securely and add its base64 contents as the `ANDROID_KEYSTORE_BASE64` Actions secret (`base64 -w0 keystore.p12`).
+The **Build Android APK** workflow packages the self-contained game in a fullscreen WebView and uploads an APK. It runs on pushes to `main` or can be started from the Actions tab with **Run workflow**. Without signing secrets, it uploads a debug-signed APK for testing. To build a signed release APK, add the repository Actions secret `ANDROID_KEYSTORE_PASSWORD` (at least 12 characters; generate one locally with `openssl rand -base64 32`). The workflow creates a password-protected signing keystore on its first signed run and reuses it from the Actions cache; keep the password safe and unchanged so later APKs retain the same signing identity. Signed runs also upload an encrypted `aegis-android-signing-backup` artifact for up to 90 days. For recovery after cache eviction, save that artifact securely and add its base64 contents as the `ANDROID_KEYSTORE_BASE64` Actions secret (`base64 -w0 keystore.p12`).
 
 | Input | Action |
 |---|---|
