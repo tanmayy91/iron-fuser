@@ -6,8 +6,10 @@ def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
 def releaseKeystorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
 def releaseKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
 def releaseKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+def hasReleaseSigning = [releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword].every { it }
+def wantsReleaseTask = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
 
-if ([releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword].any { !it }) {
+if (wantsReleaseTask && !hasReleaseSigning) {
     throw new GradleException('Android release signing environment is incomplete.')
 }
 
@@ -24,17 +26,21 @@ android {
     }
 
     signingConfigs {
-        release {
-            storeFile file(releaseKeystorePath)
-            storePassword releaseKeystorePassword
-            keyAlias releaseKeyAlias
-            keyPassword releaseKeyPassword
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseKeystorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
         }
     }
