@@ -43,7 +43,7 @@ function formatTime(sec){
   return m+':'+String(s).padStart(2,'0')
 }
 
-export function makeStory({incidents,voice,notify,sound,onChapterClear,storage}={}){
+export function makeStory({incidents,voice,notify,sound,onBeatClear,onChapterClear,storage}={}){
   let store=null
   try{store=storage===undefined?globalThis.localStorage:storage}catch{}
 
@@ -175,9 +175,10 @@ export function makeStory({incidents,voice,notify,sound,onChapterClear,storage}=
         return
       }
       beatIndex=nextIndex
-      respawnDelay=1.9
+      respawnDelay=2.0
+      onBeatClear?.(beatIndex)
       const beat=ch.beats[beatIndex]
-      notify?.(`Beat ${beatIndex+1}/${ch.beats.length}   /   ${beat.label}`,1.6)
+      notify?.(`Beat ${beatIndex+1}/${ch.beats.length}   /   ${beat.label}   ·   Armor repaired`,1.6)
       if(beat.line)voice?.speak(beat.line,{priority:true})
     }
 

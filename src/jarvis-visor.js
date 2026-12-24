@@ -104,13 +104,12 @@ export function createJarvisVisor({camera,sound,notify}={}){
     return applyMode(viewMode==='third'?'off':'third',false,kit)
   }
 
-  function applyCamera(pos,heading,lateral,up,yaw,pitch,roll,boost,aim,vibX,vibY){
+  function applyCamera(pos,heading,lateral,up,yaw,pitch,roll,boost,aim){
     if(viewMode!=='fpv'||!camera)return false
     const desiredFov=74+boost*9-aim*16
     camera.fov+=(desiredFov-camera.fov)*.22
     camera.position.copy(pos).addScaledVector(up,1.56).addScaledVector(heading,.16)
-    camera.position.addScaledVector(lateral,vibX*.4).addScaledVector(up,vibY*.4)
-    camera.rotation.set(pitch+vibY*.4,yaw+vibX*.4,roll*.85,'YXZ')
+    camera.rotation.set(pitch,yaw,roll*.25,'YXZ')
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     return true

@@ -99,24 +99,10 @@ export function maneuvers(scene,sound){
    if(Math.abs(bankSpin)>Math.PI)bankSpin-=Math.sign(bankSpin)*TAU
    bankSpin=Math.sign(bankSpin)*Math.max(0,Math.abs(bankSpin)-dt*18)
  }
- function steer(dt,eligible,side,mouse,speed){
-   if(active||burst>0||(!bankSide&&bankSpin)){levelBank(dt);return}
-   // Ignore fine reticle corrections. A turn must be sustained long enough
-   // to leave room for the manual A/D + V chord.
-   const sign=eligible?(side||(Math.abs(mouse)>.24?Math.sign(mouse):0)):0
-   if(sign!==held){held=sign;heldFor=0}
-   heldFor+=dt
-   if(!sign&&heldFor>=.11)latched=0
-   if(bankSide){
-     bankTime+=dt
-     const f=sat(bankTime/.62)
-     bankSpin=-bankSide*TAU*(.14*f+.86*smooth(f))
-     if(f>=1)bankSide=bankSpin=0
-   }
-   if(!bankSide&&sign&&sign!==latched&&heldFor>=(side?.09:.048)&&speed>19){
-     latched=bankSide=sign;bankTime=0
-     sound.trick('roll',sign)
-   }
+ function steer(dt){
+   // Keep flight steady while turning and aiming. Manual barrel rolls remain
+   // available via Flip (V), Corkscrew (A/D + V), or double-tap A/D.
+   levelBank(dt)
  }
  function reset(){
    clearBank()

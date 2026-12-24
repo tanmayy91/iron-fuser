@@ -146,6 +146,7 @@ async function launch(){
    return 2.2
  }
  const actions=pilotActions({externalFight,externalRay:(...args)=>deckFight?.ray(...args),consumeAmbush,
+  hurtScale:()=>typeof story!=='undefined'&&story.active?.38:1,
   externalTarget:(...args)=>invasion?.target(...args),scene,camera,fx,land,trace,sound,notify,alarm:scene.userData.alarm,interceptHit:stealthIntercept,
   city,hero,pos,vel,heading,lateral,eye,pressed,breakAt,debris,
   rebound:()=>flying&&!diving&&aero.spring(pos,vel,direction(yaw,0),true),
@@ -628,6 +629,7 @@ async function launch(){
    visorOff()
    const restoreSuit=story.active&&story.savedSuit>=0?story.savedSuit:-1
    story.clear()
+   actions.incidents.setDamageScale(1)
    clearKeys();course.clear();arena.clear();actions.clear();reset(false)
    mode='home';document.body.dataset.mode=mode
    if(restoreSuit>=0)setSuit(restoreSuit,true)
@@ -717,6 +719,7 @@ async function launch(){
  }
  const voice=createJarvisVoice({isGameMuted:()=>by('sound')?.getAttribute('aria-pressed')==='false'})
  const story=makeStory({incidents:actions.incidents,voice,notify,sound,
+   onBeatClear:()=>{actions.heal(65);power=1},
    onChapterClear:({chapter,elapsed,kills,best})=>{
      const modal=by('storyDebrief')
      if(!modal)return
@@ -733,10 +736,12 @@ async function launch(){
    if(!story.active)return
    const back=story.savedSuit
    story.clear()
+   actions.incidents.setDamageScale(1)
    visorOff()
    if(back>=0)setSuit(back,true,true)
  }
  function startStory(){
+   voice.prime()
    const prior=story.active&&story.savedSuit>=0?story.savedSuit:suit
    if(pier.riding)leaveRide()
    if(invasion.active)invasion.reset()
@@ -744,6 +749,7 @@ async function launch(){
    arena.clear();course.clear();actions.clear()
    if(mode==='pause')document.body.classList.remove('knocked')
    setSuit(story.chapter.suitIndex,true,true)
+   actions.incidents.setDamageScale(1.65)
    play(false,true,true,false,false)
    view.sunset(true)
    visor.setThird(true,true,kit);hero.root.visible=true
@@ -1541,19 +1547,21 @@ async function launch(){
      cameraSpeed=speed;cameraAccel=damp(cameraAccel,accel,5.5,dt)
      const shakeTarget=flightShakeLoad({flying,speed,boost,drift:aero.drift,slip:aero.slip,roll:aero.roll,acceleration:cameraAccel,aim})
      flightShake=damp(flightShake,shakeTarget,shakeTarget>flightShake?7.5:3.2,dt)
-     const cameraDamp=1-aim*.68
+     const steady=visor.active?0:1
+     const cameraDamp=(1-aim*.68)*steady
      const vibX=(Math.sin(shakeTime*4.2)+.28*Math.sin(shakeTime*7.1+1.7))*flightShake*.006*cameraDamp
      const vibY=(Math.sin(shakeTime*5.1+2.1)+.22*Math.sin(shakeTime*8.2))*flightShake*.0045*cameraDamp
      const vibZ=Math.sin(shakeTime*3.4+1.1)*flightShake*.003*cameraDamp
-     const rollAngle=bank*(.13+aero.drift*.27)-.26*aero.slip*(1-aim)+.062*Math.sin(aero.roll)+shake*Math.cos(shakeTime*95)*.045+Math.sin(shakeTime*4.8)*flightShake*.012*cameraDamp
+     const camShake=shake*steady
+     const rollAngle=bank*(visor.active?.08:.13+aero.drift*.27)-.26*aero.slip*(1-aim)*steady+.062*Math.sin(aero.roll)*steady+camShake*Math.cos(shakeTime*95)*.045+Math.sin(shakeTime*4.8)*flightShake*.012*cameraDamp
      if(visor.fpv&&!pier.riding&&!actions.dead){
        hero.root.visible=false
-       visor.applyCamera(pos,heading,lateral,up,yaw,pitch,rollAngle,boost,aim,vibX,vibY)
+       visor.applyCamera(pos,heading,lateral,up,yaw,pitch,rollAngle,boost,aim)
        return
      }
      camera.position.addScaledVector(lateral,vibX).addScaledVector(up,vibY).addScaledVector(heading,vibZ)
      hero.root.visible=d>.78
-     camera.rotation.set(pitch-rise-0.0405*runwayLens+shake*Math.sin(shakeTime*83)*.047+vibY*.72,yaw+vibX*.7,rollAngle,'YXZ')
+     camera.rotation.set(pitch-rise-0.0405*runwayLens+camShake*Math.sin(shakeTime*83)*.047+vibY*.72,yaw+vibX*.7,rollAngle,'YXZ')
      if(pass>.001){
        const saved=camera.quaternion.clone()
        camera.lookAt(eye())

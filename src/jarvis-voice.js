@@ -1,6 +1,6 @@
-// Offline J.A.R.V.I.S. voice & radio subtitle controller.
-// Uses built-in Web Speech API (works offline in browsers and Android WebView)
-// paired with a soft radio chime and timed subtitle fallback when muted/unavailable.
+// Offline J.A.R.V.I.S. voice controller (audio only — no subtitle banner).
+// Prefers native Android TextToSpeech bridge inside the APK (window.AndroidTTS),
+// falling back cleanly to Web Speech API with Chromium silent-drop/GC workarounds.
 const STORAGE_KEY='ironfuser.voiceMuted.v1'
 
 function pickVoice(){
@@ -28,6 +28,11 @@ function pickVoice(){
   return best||voices[0]||null
 }
 
+function androidBridge(){
+  const b=globalThis.AndroidTTS
+  return b&&typeof b.speak==='function'?b:null
+}
+
 export function createJarvisVoice({isGameMuted=()=>false,storage}={}){
   let store=null
   try{store=storage===undefined?globalThis.localStorage:storage}catch{}
@@ -36,13 +41,12 @@ export function createJarvisVoice({isGameMuted=()=>false,storage}={}){
 
   const synth=globalThis.speechSynthesis||null
   let chosenVoice=null
-  let banner=null,tagEl=null,textEl=null,muteBtn=null
-  let speaking=false,activePriority=false,visibleTimer=0,audioCtx=null
-  let currentText='',onMuteListeners=[]
+  let muteBtn=null
+  let speaking=false,activePriority=false,audioCtx=null
+  let activeUtterance=null,speakTimer=null,primed=false
+  const onMuteListeners=[]
 
-  function loadVoice(){
-    chosenVoice=pickVoice()
-  }
+  function loadVoice(){chosenVoice=pickVoice()}
   if(synth){
     loadVoice()
     try{synth.addEventListener?.('voiceschanged',loadVoice)}catch{}
@@ -61,71 +65,74 @@ export function createJarvisVoice({isGameMuted=()=>false,storage}={}){
       osc.frequency.setValueAtTime(840,now)
       osc.frequency.exponentialRampToValueAtTime(1180,now+.085)
       gain.gain.setValueAtTime(.0001,now)
-      gain.gain.exponentialRampToValueAtTime(.045,now+.018)
+      gain.gain.exponentialRampToValueAtTime(.042,now+.018)
       gain.gain.exponentialRampToValueAtTime(.0001,now+.16)
       osc.connect(gain);gain.connect(audioCtx.destination)
       osc.start(now);osc.stop(now+.17)
     }catch{}
   }
 
-  function mount(){
-    if(banner||typeof document==='undefined')return
+  function mountMuteButton(){
+    if(muteBtn||typeof document==='undefined')return
     const host=document.getElementById('hud')||document.body
-    banner=document.createElement('aside')
-    banner.id='jarvisBanner'
-    banner.hidden=true
-    banner.setAttribute('role','status')
-    banner.setAttribute('aria-live','polite')
-    banner.innerHTML=
-      '<div class="jv-head">'+
-        '<span class="jv-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'+
-        '<strong class="jv-tag">J.A.R.V.I.S.</strong>'+
-        '<button type="button" id="jarvisMute" aria-label="Mute J.A.R.V.I.S. voice" title="Mute voice"></button>'+
-      '</div>'+
-      '<p class="jv-text"></p>'
-    host.append(banner)
-    tagEl=banner.querySelector('.jv-tag')
-    textEl=banner.querySelector('.jv-text')
-    muteBtn=banner.querySelector('#jarvisMute')
-    muteBtn.addEventListener('click',e=>{
-      e.stopPropagation()
-      toggleMute()
-    })
+    muteBtn=document.createElement('button')
+    muteBtn.type='button'
+    muteBtn.id='jarvisVoiceBtn'
+    muteBtn.addEventListener('click',e=>{e.stopPropagation();toggleMute()})
+    host.append(muteBtn)
     paintMute()
   }
 
   function paintMute(){
-    if(muteBtn){
-      muteBtn.setAttribute('aria-pressed',String(!muted))
-      muteBtn.setAttribute('aria-label',muted?'Unmute J.A.R.V.I.S. voice':'Mute J.A.R.V.I.S. voice')
-      muteBtn.title=muted?'Unmute voice':'Mute voice'
-      muteBtn.innerHTML=muted
-        ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path d="M16 9l6 6m0-6-6 6"/></svg>'
-        :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg>'
-    }
-    banner?.classList.toggle('muted',muted)
+    if(!muteBtn)return
+    muteBtn.setAttribute('aria-pressed',String(!muted))
+    muteBtn.setAttribute('aria-label',muted?'Unmute J.A.R.V.I.S. voice':'Mute J.A.R.V.I.S. voice')
+    muteBtn.title=muted?'Unmute J.A.R.V.I.S. voice':'Mute J.A.R.V.I.S. voice'
+    muteBtn.classList.toggle('muted',muted)
+    muteBtn.innerHTML=muted
+      ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path d="M16 9l6 6m0-6-6 6"/></svg><span>Voice off</span>'
+      :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Voice</span>'
   }
 
-  function setSpeakingUI(on){
-    speaking=on
-    banner?.classList.toggle('speaking',on&&!muted)
+  function clearTimer(){
+    if(speakTimer!==null){clearTimeout(speakTimer);speakTimer=null}
   }
 
   function cancelSpeech(){
-    if(synth){
-      try{synth.cancel()}catch{}
+    clearTimer()
+    const bridge=androidBridge()
+    if(bridge){
+      try{bridge.stop?.()}catch{}
     }
-    setSpeakingUI(false)
+    if(synth){
+      try{if(synth.speaking||synth.pending)synth.cancel()}catch{}
+    }
+    activeUtterance=null
+    speaking=false
     activePriority=false
   }
 
-  function hideBanner(){
-    if(banner){
-      banner.hidden=true
-      banner.classList.remove('speaking')
+  // Call inside a user click/pointerdown gesture to unlock Web Speech & AudioContext.
+  function prime(){
+    mountMuteButton()
+    if(primed)return
+    primed=true
+    const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
+    if(Ctx){
+      try{
+        if(!audioCtx)audioCtx=new Ctx()
+        if(audioCtx.state==='suspended')audioCtx.resume?.().catch?.(()=>{})
+      }catch{}
     }
-    currentText=''
-    visibleTimer=0
+    if(!androidBridge()&&synth&&typeof SpeechSynthesisUtterance!=='undefined'){
+      try{
+        loadVoice()
+        synth.resume?.()
+        const warm=new SpeechSynthesisUtterance(' ')
+        warm.volume=0
+        synth.speak(warm)
+      }catch{}
+    }
   }
 
   function setMuted(next){
@@ -137,83 +144,79 @@ export function createJarvisVoice({isGameMuted=()=>false,storage}={}){
     return muted
   }
 
-  function toggleMute(){
-    return setMuted(!muted)
+  function toggleMute(){return setMuted(!muted)}
+
+  function speakWeb(text,priority){
+    if(!synth||typeof SpeechSynthesisUtterance==='undefined')return
+    const needCancel=synth.speaking||synth.pending
+    if(needCancel){
+      try{synth.cancel()}catch{}
+    }
+    const launch=()=>{
+      if(muted)return
+      try{
+        if(!chosenVoice)loadVoice()
+        synth.resume?.()
+        const u=new SpeechSynthesisUtterance(text)
+        activeUtterance=u
+        if(chosenVoice)u.voice=chosenVoice
+        u.lang=chosenVoice?.lang||'en-GB'
+        u.rate=.98
+        u.pitch=.92
+        u.volume=1
+        u.onstart=()=>{if(activeUtterance===u)speaking=true}
+        u.onend=()=>{
+          if(activeUtterance===u){
+            activeUtterance=null;speaking=false;activePriority=false
+          }
+        }
+        u.onerror=()=>{
+          if(activeUtterance===u){
+            activeUtterance=null;speaking=false;activePriority=false
+          }
+        }
+        speaking=true
+        activePriority=priority
+        synth.speak(u)
+      }catch{
+        activeUtterance=null;speaking=false;activePriority=false
+      }
+    }
+    clearTimer()
+    if(needCancel)speakTimer=setTimeout(()=>{speakTimer=null;launch()},75)
+    else launch()
   }
 
-  function readDuration(text){
-    const words=text.trim().split(/\s+/).filter(Boolean).length
-    return Math.max(3.6,Math.min(9.5,words*.34+1.6))
-  }
-
-  function speak(text,{priority=false,tag='J.A.R.V.I.S.'}={}){
+  function speak(text,{priority=false}={}){
     if(!text)return
     if(!priority&&speaking&&activePriority)return
-    mount()
-    cancelSpeech()
-    currentText=text
-    activePriority=priority
-    if(tagEl)tagEl.textContent=tag
-    if(textEl)textEl.textContent=text
-    if(banner)banner.hidden=false
-    visibleTimer=readDuration(text)
-    paintMute()
+    mountMuteButton()
+    if(muted)return
     chime()
-    if(muted||!synth||typeof SpeechSynthesisUtterance==='undefined'){
-      setSpeakingUI(false)
-      return
+    const bridge=androidBridge()
+    if(bridge){
+      try{
+        speaking=true;activePriority=priority
+        bridge.speak(text,!!priority)
+        clearTimer()
+        const words=text.trim().split(/\s+/).filter(Boolean).length
+        speakTimer=setTimeout(()=>{speakTimer=null;speaking=false;activePriority=false},Math.max(2500,words*380))
+        return
+      }catch{}
     }
-    try{
-      if(!chosenVoice)loadVoice()
-      const u=new SpeechSynthesisUtterance(text)
-      if(chosenVoice)u.voice=chosenVoice
-      u.lang=chosenVoice?.lang||'en-GB'
-      u.rate=.98
-      u.pitch=.92
-      u.volume=.95
-      u.onstart=()=>{if(currentText===text)setSpeakingUI(true)}
-      u.onend=()=>{
-        if(currentText===text){
-          setSpeakingUI(false)
-          activePriority=false
-          visibleTimer=Math.min(visibleTimer,1.15)
-        }
-      }
-      u.onerror=()=>{
-        if(currentText===text){
-          setSpeakingUI(false)
-          activePriority=false
-        }
-      }
-      setSpeakingUI(true)
-      synth.speak(u)
-    }catch{
-      setSpeakingUI(false)
-    }
+    speakWeb(text,priority)
   }
 
-  function update(dt){
-    if(!banner||banner.hidden)return
-    if(!speaking){
-      visibleTimer=Math.max(0,visibleTimer-dt)
-      if(visibleTimer<=0)hideBanner()
-    }
-  }
-
-  function pause(){
-    cancelSpeech()
-  }
-
-  function stop(){
-    cancelSpeech()
-    hideBanner()
-  }
+  function update(){}
+  function pause(){cancelSpeech()}
+  function stop(){cancelSpeech()}
 
   return {
     speak,
     stop,
     pause,
     update,
+    prime,
     toggleMute,
     setMuted,
     onMuteChange(fn){onMuteListeners.push(fn)},

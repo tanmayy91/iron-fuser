@@ -1,52 +1,23 @@
-/* Story Mode & J.A.R.V.I.S. radio subtitle banner */
+/* Story Mode menu accent, standalone desktop Voice toggle, and chapter debrief modal */
 body:not([data-mode=home]) #story{display:none}
 .actions #story i{color:#82e8fe;background:linear-gradient(145deg,#132c42,#0d1b2c);border-color:#82e8fe55}
 .actions #story small{color:#a8d9f0}
 #touchQuick33 button[data-touch="Voice"].voice-muted{color:#ffb283;border-color:rgba(255,178,131,.55)}
 #touchQuick33 button[data-touch="Voice"].voice-muted svg{color:#ffb283}
 
-#jarvisBanner{
- position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);
- width:min(92vw,540px);padding:10px 14px 12px;border-radius:14px;z-index:8;
- background:linear-gradient(135deg,rgba(14,32,52,.9),rgba(7,16,28,.9));
- border:1px solid rgba(130,232,254,.42);
- box-shadow:0 8px 28px rgba(0,8,20,.55),inset 0 1px rgba(255,255,255,.12);
- color:#f0f8ff;pointer-events:auto;backdrop-filter:blur(8px);
- animation:jvIn .22s ease-out
+/* Compact voice mute button shown on desktop during Story Mode (touch uses quick bar) */
+#jarvisVoiceBtn{display:none}
+body.story-active[data-mode=play]:not(.touch33) #jarvisVoiceBtn{
+ position:fixed;top:calc(58px + env(safe-area-inset-top));right:calc(22px + env(safe-area-inset-right));
+ z-index:8;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;
+ border-radius:9px;border:1px solid rgba(130,232,254,.45);
+ background:rgba(10,24,40,.82);color:#e6f7ff;cursor:pointer;
+ font:700 11px/1 Display,sans-serif;letter-spacing:.1em;text-transform:uppercase;
+ backdrop-filter:blur(6px)
 }
-body[data-mode=play] #jarvisBanner[hidden]{display:none!important}
-body:not([data-mode=play]) #jarvisBanner{display:none!important}
-@keyframes jvIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
-.jv-head{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-.jv-tag{font:700 11px/1 Display,sans-serif;letter-spacing:.14em;color:#82e8fe;text-transform:uppercase}
-.jv-wave{display:inline-flex;align-items:center;gap:2px;height:12px}
-.jv-wave i{display:block;width:2px;height:4px;border-radius:2px;background:#82e8fe;opacity:.45;transition:height .15s,opacity .15s}
-#jarvisBanner.speaking .jv-wave i{opacity:1;animation:jvBar .7s ease-in-out infinite alternate}
-#jarvisBanner.speaking .jv-wave i:nth-child(2){animation-delay:.12s}
-#jarvisBanner.speaking .jv-wave i:nth-child(3){animation-delay:.24s}
-#jarvisBanner.speaking .jv-wave i:nth-child(4){animation-delay:.36s}
-@keyframes jvBar{from{height:3px}to{height:12px}}
-#jarvisBanner.muted .jv-wave i{background:#ff9f72;opacity:.55;animation:none}
-#jarvisBanner.muted .jv-tag{color:#ffb692}
-#jarvisMute{
- margin-left:auto;width:28px;height:28px;padding:0;display:grid;place-items:center;
- border-radius:8px;border:1px solid rgba(193,224,255,.32);background:rgba(20,44,68,.85);color:#dff4ff;cursor:pointer
-}
-#jarvisMute:hover,#jarvisMute:focus-visible{border-color:#82e8fe;background:#1a4768}
-#jarvisMute svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#jarvisBanner.muted #jarvisMute{color:#ffb283;border-color:rgba(255,178,131,.45)}
-.jv-text{margin:0;font:500 13.5px/1.38 Type,sans-serif;color:#eef7ff;text-shadow:0 1px 3px rgba(0,0,0,.55)}
-
-/* On touch/landscape phones, place the radio banner safely below the status line so
-   it never overlaps the bottom-left meters, left joystick, or right 3x3 combat pad. */
-body.touch33 #jarvisBanner{
- bottom:auto;top:calc(var(--tt) + 46px);width:min(60vw,430px);
- padding:7px 10px 8px;border-radius:11px;animation-name:jvInTop
-}
-@keyframes jvInTop{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
-body.touch33 .jv-head{margin-bottom:3px}
-body.touch33 .jv-text{font-size:11.5px;line-height:1.3}
-body.touch33 #jarvisMute{width:26px;height:26px}
+#jarvisVoiceBtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#jarvisVoiceBtn:hover,#jarvisVoiceBtn:focus-visible{border-color:#82e8fe;background:#163d5c}
+#jarvisVoiceBtn.muted{color:#ffb283;border-color:rgba(255,178,131,.55)}
 
 /* Chapter completion debrief overlay */
 #storyDebrief{
