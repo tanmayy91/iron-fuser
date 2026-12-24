@@ -19,8 +19,7 @@ const glyphs={
  Repair:'M12 5v14M5 12h14',
  Meridian:'M5 5h4v4H5zm10 0h4v4h-4zM5 15h4v4H5zm10 0h4v4h-4zM9 7h6M9 17h6M7 9v6M17 9v6',
  Prev:'M15 5l-7 7 7 7',
- Next:'M9 5l7 7-7 7',
- Voice:'M3 9h4l5-4v14l-5-4H3zM15 8q4 4 0 8m3-11q7 7 0 14'
+ Next:'M9 5l7 7-7 7'
 }
 function button([action,label,icon=label,id='']){
  const graphic=glyphs[icon]?'<path d="'+glyphs[icon]+'"/>':'<use href="#i-'+icon+'"/>'
@@ -80,7 +79,6 @@ function interface33(){
    '<div id="touchQuick33" aria-label="Quick features">'+
    button(['ArrowLeft','Prev','Prev'])+
    button(['ArrowRight','Next','Next'])+
-   button(['Voice','Voice','Voice'])+
    button(['F3','HUD','Hud'])+
    button(['CapsLock','Visor','zoom'])+
    button(['@nano','Suit','core'])+
@@ -117,13 +115,12 @@ function touchHelp(enabled){
  dialog.addEventListener('close',()=>{if(dialog.returnValue==='manual')help.click()})
 }
 
-export function touch33({canvas,mode,aim,shoot,pause,riding,dead,options,suit,gantry,eject,storyActive,voiceMuted,toggleVoice}){
+export function touch33({canvas,mode,aim,shoot,pause,riding,dead,options,suit,gantry,eject}){
  const body=document.body, panel=interface33(),stick=panel.querySelector('#stick33')
  const quick=panel.querySelector('#touchQuick33')
  const suitBtn=quick.querySelector('[data-touch="@nano"]')
  const prevBtn=quick.querySelector('[data-touch="ArrowLeft"]')
  const nextBtn=quick.querySelector('[data-touch="ArrowRight"]')
- const voiceBtn=quick.querySelector('[data-touch="Voice"]')
  const nanoBank=panel.querySelector('[data-bank="nano"]')
  const pointers=new Map(),held=new Map(),hardware=new Set()
  let side=0,forward=0,enabled=false,stickPointer=null,currentBank='main',lastKitKey=''
@@ -149,18 +146,11 @@ export function touch33({canvas,mode,aim,shoot,pause,riding,dead,options,suit,ga
    }
  }
  function sync(){
-   const kit=suit?.(),special=hasSpecialKit(kit),canEject=!!eject?.(),inStory=!!storyActive?.(),onGantry=!!gantry?.()&&!inStory
+   const kit=suit?.(),special=hasSpecialKit(kit),canEject=!!eject?.(),onGantry=!!gantry?.()
    suitBtn.hidden=!special
    suitBtn.classList.toggle('suit-ready',special)
    prevBtn.hidden=!onGantry
    nextBtn.hidden=!onGantry
-   if(voiceBtn){
-     const muted=!!voiceMuted?.()
-     voiceBtn.hidden=!inStory
-     voiceBtn.classList.toggle('voice-muted',muted)
-     voiceBtn.setAttribute('aria-pressed',String(!muted))
-     voiceBtn.lastElementChild.textContent=muted?'Muted':'Voice'
-   }
    const tacticsNano=panel.querySelector('[data-bank="tactics"] [data-touch="@nano"]')
    if(tacticsNano)tacticsNano.hidden=!special
    const key=(kit?.title||'')+'|'+(canEject?1:0)+'|'+(special?1:0)
@@ -248,7 +238,6 @@ export function touch33({canvas,mode,aim,shoot,pause,riding,dead,options,suit,ga
    const action=button?.dataset.touch
    const node=button||ride||canvas
    if(action==='Pause'){pause();return}
-   if(action==='Voice'){toggleVoice?.();sync();return}
    if(action?.startsWith('@')){const next=action.slice(1);bank(next==='nano'&&currentBank==='nano'?'main':next);return}
    if(ride){
      const code=target.closest('#rideChoice')?'KeyY':'Enter'

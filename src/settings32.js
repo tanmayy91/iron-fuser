@@ -2,9 +2,9 @@ import {padGuide32} from './gamepad32.js'
 const key='aegis.settings.32'
 const levels=['low','medium','high','ultra']
 const presetValues={
- low:   [60,0,0,0,0,false,false],
- medium:[75,1,0,1,1,false,true],
- high:  [90,2,2,1,2,true,true],
+ low:   [75,0,0,0,0,false,false],
+ medium:[85,1,0,0,0,false,false],
+ high:  [90,2,2,1,1,true,true],
  ultra: [100,3,4,2,2,true,true]
 }
 const fields=['resolution','shadows','aa','reflections','clouds','occlusion','bloom']
@@ -28,7 +28,8 @@ const selectOptions={
 }
 export function readOptions(){
  const s=fresh()
- if(globalThis.matchMedia?.('(pointer:coarse)').matches)Object.assign(s.video,defaults('medium'))
+ const isCoarse=!!globalThis.matchMedia?.('(pointer:coarse)').matches
+ if(isCoarse)Object.assign(s.video,defaults('medium'))
  try{
   const d=JSON.parse(localStorage.getItem(key))
   if(!d)return s
@@ -41,6 +42,13 @@ export function readOptions(){
     if(group==='audio'&&typeof v==='number'&&(v<0||v>1))continue
     if(id==='deadzone'&&(v<.04||v>.35)||id==='sensitivity'&&(v<.3||v>2.5))continue
     s[group][id]=v
+  }
+  const flag='ironfuser.mobilePerf.v1'
+  if(isCoarse&&!localStorage.getItem(flag)){
+    Object.assign(s.video,defaults('medium'))
+    s.video.adaptive=true
+    localStorage.setItem(flag,'1')
+    localStorage.setItem(key,JSON.stringify(s))
   }
  }catch{}
  return s

@@ -45,8 +45,6 @@ import {pilotActions} from './pilot-actions.js'
 import {createHall} from './hall.js'
 import {createGantry} from './gantry.js'
 import {createJarvisVisor} from './jarvis-visor.js'
-import {createJarvisVoice} from './jarvis-voice.js'
-import {makeStory} from './story.js'
 async function launch(){
  const model=readOptions()
  const [view]=await Promise.all([makeView(canvas,model.video),prepare19()])
@@ -146,14 +144,12 @@ async function launch(){
    return 2.2
  }
  const actions=pilotActions({externalFight,externalRay:(...args)=>deckFight?.ray(...args),consumeAmbush,
-  hurtScale:()=>typeof story!=='undefined'&&story.active?.38:1,
   externalTarget:(...args)=>invasion?.target(...args),scene,camera,fx,land,trace,sound,notify,alarm:scene.userData.alarm,interceptHit:stealthIntercept,
   city,hero,pos,vel,heading,lateral,eye,pressed,breakAt,debris,
   rebound:()=>flying&&!diving&&aero.spring(pos,vel,direction(yaw,0),true),
    kick:(amount,light,hold=0)=>{shake=Math.max(shake,amount);glare=Math.max(glare,light);stutter=Math.max(stutter,hold)},
   knocked:()=>{
-    by('retry').firstElementChild.textContent=story?.active?'Retry chapter':invasion.active?'Retry invasion':arena.active?'Retry combat sim':actions.incidents.active?'Retry patrol':'Retry encounter'
-    voice?.pause()
+    by('retry').firstElementChild.textContent=invasion.active?'Retry invasion':arena.active?'Retry combat sim':actions.incidents.active?'Retry patrol':'Retry encounter'
     stealthCamoOn=ambushReady=false
     document.body.classList.add('knocked');gear.clear();clearKeys()
     flying=false;landed=true;diving=false;vel.setScalar(0)
@@ -240,7 +236,6 @@ async function launch(){
  // of Armor) without returning to the hangar or resetting the city.
  function setSuit(n,init=false,live=false){
    if(mode!=='home'&&!live)return
-   if(live&&typeof story!=='undefined'&&story.active&&((n+suits.length)%suits.length)!==story.chapter.suitIndex){story.blockSwap();return}
    if(mode==='home')lockSuit()
    if(!init){sound.init();sound.click();poseFlash=1}
    suit=(n+suits.length)%suits.length;kit=suits[suit]
@@ -527,10 +522,10 @@ async function launch(){
        hints=0;pos.set(-35,153,262);yaw=.222;pitch=-.045;camDist=6;offset=.58
        heading.copy(direction(yaw,pitch));lateral.set(Math.cos(yaw),0,-Math.sin(yaw))
      }else if(course.active){arena.clear();course.start(pos)}
-     else if(patrol){streetStart();pitch=-.075;actions.start(yaw);if(arena.active)arena.start(pos,yaw,true);if(story.active){story.start(pos,yaw,{alreadyStarted:true});visor.setThird(true,true,kit);hero.root.visible=true}}
+     else if(patrol){streetStart();pitch=-.075;actions.start(yaw);if(arena.active)arena.start(pos,yaw,true)}
      else{arena.clear();startFreeFlight()}
    }
-   if(lighting==null&&view.dusk&&!launchAssist&&!story.active)view.sunset(false)
+   if(lighting==null&&view.dusk&&!launchAssist)view.sunset(false)
    stats.anchor();view.shadow()
  }
  function checkPad(){
@@ -605,7 +600,7 @@ async function launch(){
    if(route){actions.clear();reset(false);course.start(pos)}
    else if(patrol&&!actions.incidents.active){course.clear();streetStart();pitch=-.075;actions.start(yaw)}
    else if(mode==='home'&&!renew)startFreeFlight()
-   if(mode==='home'&&!story.active)setLighting(lighting)
+   if(mode==='home')setLighting(lighting)
    mode='play';document.body.dataset.mode=mode;stats.anchor()
    if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
    if(!actions.dead)requestLock()
@@ -613,11 +608,11 @@ async function launch(){
  function pause(){
    if(mode!=='play')return
    if(pier.riding)leaveRide()
-   mode='pause';document.body.dataset.mode=mode;clearKeys();stats.flush();voice.pause()
+   mode='pause';document.body.dataset.mode=mode;clearKeys();stats.flush()
    if(document.pointerLockElement===canvas)document.exitPointerLock()
    by('meridian').disabled=carrier.falling||carrier.wrecked||actions.dead
    by('meridian').querySelector('small').textContent=carrier.falling||carrier.wrecked?'Skyport down':'Visit the skyport'
-   by('restart').querySelector('span').textContent=story.active?'Restart chapter':invasion.active?'Restart invasion':'Restore city'
+   by('restart').querySelector('span').textContent=invasion.active?'Restart invasion':'Restore city'
    by('start').firstElementChild.textContent='Resume'
    by('start').querySelector('small').textContent='Continue playing'
    by('course').querySelector('small').textContent=course.active?'Leave the course':'Race the clock'
@@ -627,12 +622,8 @@ async function launch(){
  function menu(){
    if(pier.riding)leaveRide()
    visorOff()
-   const restoreSuit=story.active&&story.savedSuit>=0?story.savedSuit:-1
-   story.clear()
-   actions.incidents.setDamageScale(1)
    clearKeys();course.clear();arena.clear();actions.clear();reset(false)
    mode='home';document.body.dataset.mode=mode
-   if(restoreSuit>=0)setSuit(restoreSuit,true)
    manual.hide()
    by('start').firstElementChild.textContent='Free flight'
    by('start').querySelector('small').textContent='Explore the city'
@@ -666,7 +657,7 @@ async function launch(){
  }
  by('start').onclick=()=>play()
  by('pier').onclick=()=>{if(mode==='home'){play();visitPier()}}
- function freeRoam(){return !actions.dead&&!course.active&&!actions.incidents.active&&!invasion.active&&!story.active}
+ function freeRoam(){return !actions.dead&&!course.active&&!actions.incidents.active&&!invasion.active}
  function visitMeridian(){
    if(carrier.falling||carrier.wrecked||actions.dead)return notify('Skyport down   /   Restore city',1.8)
    if(actions.busy||rupture)return notify('Finish your move first',1.2)
@@ -680,7 +671,7 @@ async function launch(){
    if(course.active)course.update(0,eye(),camera)
  }
  by('meridian').onclick=()=>{play();visitMeridian()}
- by('invasion').onclick=()=>{leaveStory();play(false,true,false,false,true)}
+ by('invasion').onclick=()=>play(false,true,false,false,true)
  function visitPier(){
    if(!freeRoam())return notify('Northstar Pier   /   Switch to Free flight',2.1)
    if(actions.busy||rupture)return notify('Finish your move first',1.2)
@@ -717,54 +708,10 @@ async function launch(){
    camDist=4;offset=.48;pitch=.1
    rideInfo();stats.anchor();sound.click();view.shadow()
  }
- const voice=createJarvisVoice({isGameMuted:()=>by('sound')?.getAttribute('aria-pressed')==='false'})
- const story=makeStory({incidents:actions.incidents,voice,notify,sound,
-   onBeatClear:()=>{actions.heal(65);power=1},
-   onChapterClear:({chapter,elapsed,kills,best})=>{
-     const modal=by('storyDebrief')
-     if(!modal)return
-     by('storyDebriefCh').textContent=`Chapter ${String(chapter.number).padStart(2,'0')} Complete`
-     by('storyDebriefTitle').textContent=chapter.title
-     by('storyDebriefTeaser').textContent=chapter.nextTeaser
-     by('storyDebriefTime').textContent=story.formatTime(elapsed)
-     by('storyDebriefKills').textContent=String(kills)
-     by('storyDebriefBest').textContent=story.formatTime(best)
-     modal.hidden=false;clearKeys()
-     if(document.pointerLockElement===canvas)document.exitPointerLock()
-   }})
- function leaveStory(){
-   if(!story.active)return
-   const back=story.savedSuit
-   story.clear()
-   actions.incidents.setDamageScale(1)
-   visorOff()
-   if(back>=0)setSuit(back,true,true)
- }
- function startStory(){
-   voice.prime()
-   const prior=story.active&&story.savedSuit>=0?story.savedSuit:suit
-   if(pier.riding)leaveRide()
-   if(invasion.active)invasion.reset()
-   story.clear({resetSavedSuit:false})
-   arena.clear();course.clear();actions.clear()
-   if(mode==='pause')document.body.classList.remove('knocked')
-   setSuit(story.chapter.suitIndex,true,true)
-   actions.incidents.setDamageScale(1.65)
-   play(false,true,true,false,false)
-   view.sunset(true)
-   visor.setThird(true,true,kit);hero.root.visible=true
-   story.start(pos,yaw,{alreadyStarted:true,priorSuit:prior})
- }
- voice.onMuteChange(()=>{if(touch?.enabled)touch.sync()})
- if(by('story'))by('story').onclick=startStory
- if(by('storyReplay'))by('storyReplay').onclick=startStory
- if(by('storyMenu'))by('storyMenu').onclick=menu
- document.addEventListener('visibilitychange',()=>{if(document.hidden)voice.pause()})
  const arena=makeArena({incidents:actions.incidents,notify,sound,
    onWaveClear:()=>{actions.heal(45);power=1}})
- by('patrol').onclick=()=>{leaveStory();arena.clear();play(false,false,true)}
+ by('patrol').onclick=()=>{arena.clear();play(false,false,true)}
  by('arena').onclick=()=>{
-   leaveStory()
    if(mode==='pause'){
      if(pier.riding)leaveRide()
      if(invasion.active)invasion.reset()
@@ -790,7 +737,7 @@ async function launch(){
  const visor=createJarvisVisor({camera,sound,notify})
  function visorOff(){if(visor.active){visor.set(false,true);hero.root.visible=true}}
  by('retry').onclick=()=>play(false,true)
- by('course').onclick=()=>{leaveStory();arena.clear();if(course.active){course.clear();play()}else play(true)}
+ by('course').onclick=()=>{arena.clear();if(course.active){course.clear();play()}else play(true)}
  by('restart').onclick=()=>play(false,true)
  by('next').onclick=()=>setSuit(suit+1);by('prev').onclick=()=>setSuit(suit-1)
  by('hangar').onclick=menu
@@ -938,7 +885,7 @@ async function launch(){
      if(!visor.fpv)hero.root.visible=true
      return
    }
-   if(gantry.occupied&&(k==='ArrowLeft'||k==='ArrowRight')){if(story.active)story.blockSwap();else gantry.swap(k==='ArrowRight'?1:-1);return}
+   if(gantry.occupied&&(k==='ArrowLeft'||k==='ArrowRight')){gantry.swap(k==='ArrowRight'?1:-1);return}
    if(k==='Digit7'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&(kit?.nano||kit?.rotaryGun)){
      if(nanoGunCD<=0){
        nanoGunTime=2.45;nanoGunCD=5.1;nanoGunShot=0
@@ -1780,8 +1727,7 @@ async function launch(){
    options:()=>model.controls,changed:(label,family)=>options.connection(label,family)})
  touch=touch33({canvas,mode:()=>mode,aim:lookMove,shoot:shootButton,pause,
    riding:()=>!!pier.riding,dead:()=>actions.dead,options:()=>model.controls,
-   suit:()=>kit,gantry:()=>gantry.occupied,eject:()=>priorVeronicaSuit>=0,
-   storyActive:()=>story.active,voiceMuted:()=>voice.muted,toggleVoice:()=>voice.toggleMute()})
+   suit:()=>kit,gantry:()=>gantry.occupied,eject:()=>priorVeronicaSuit>=0})
  graphics(model.video)
  setSuit(0,true);menu()
  pose(.8);cameraFrame(.01);view.showcase(bay.scene)
@@ -1801,6 +1747,7 @@ async function launch(){
    meter.innerHTML='<strong>'+Math.round(1000/ms)+' FPS</strong><span>'+ms.toFixed(1)+' ms</span><span>'+canvas.width+' × '+canvas.height+'</span>'
    frames=msTotal=0
  }
+ const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches
  let prev=performance.now()
  function frame(stamp){
    const raw=Math.max(.0001,(stamp-prev)*.001);prev=stamp
@@ -1808,11 +1755,12 @@ async function launch(){
    drawMeter(raw)
    if(!stepping&&mode==='play'&&model.video.adaptive&&!document.hidden){
      since+=Math.min(.1,raw);frameCount++
-     if(since>=1.6){
+     const interval=isMobile?.9:1.6
+     if(since>=interval){
        lastfps=frameCount/since
-       recovery=lastfps>=58?recovery+1:0
-       const floor=Math.min(1,50/model.video.resolution)
-       if(lastfps<49&&scale>floor)scale=Math.max(floor,scale-(lastfps<31?.2:.1))
+       recovery=lastfps>=57?recovery+1:0
+       const floor=isMobile?.55:Math.min(1,50/model.video.resolution)
+       if(lastfps<49&&scale>floor)scale=Math.max(floor,scale-(lastfps<30?.18:.09))
        else if(recovery>=3&&scale<1){scale=Math.min(1,scale+.05);recovery=0}
        view.scale(scale)
        frameCount=since=0
@@ -1878,7 +1826,7 @@ async function launch(){
      }
      pose(dt);cameraFrame(dt)
      if(mode==='play'){
-       actions.render(dt,yaw);arena.update(dt,pos,yaw);story.update(dt,pos,yaw,actions.stats().hp,power);voice.update(dt);if(!actions.dead)activateRift(dt);shoot();gear.draw();course.update(dt,eye(),camera,notify,sound.click);hud(dt);rideInfo()
+       actions.render(dt,yaw);arena.update(dt,pos,yaw);if(!actions.dead)activateRift(dt);shoot();gear.draw();course.update(dt,eye(),camera,notify,sound.click);hud(dt);rideInfo()
      }else{
        view.showcase(bay.scene)
        if(!stepping)requestAnimationFrame(frame)

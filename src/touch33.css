@@ -13,6 +13,13 @@ body.touch33[data-mode=play]:not(.knocked) #touch33{
  display:block;position:fixed;inset:var(--tt) var(--tr) var(--tb) var(--tl);
  z-index:6;pointer-events:none
 }
+/* Android WebView stalls compositing live backdrop-filter blur over WebGL. */
+body.touch33 :is(#visorHud .visor-wing,#hallConsole,.tools button,.picker button,#dismiss,#menu,#guide,#ko){
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body.touch33 #visorHud[data-view=third] .visor-wing{background:#04111fe0}
+body.touch33[data-mode=pause] #menu{background:linear-gradient(90deg,#030711fa 0%,#09111af0 34%,#08121ca8)}
+body.touch33 :is(#statistics,#settings32)::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#010710dc}
 #touch33 [data-bank]{
  position:absolute;bottom:0;right:0;display:grid;grid-template-columns:repeat(3,var(--ts));
  gap:var(--tg);pointer-events:none

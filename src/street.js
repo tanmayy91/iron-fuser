@@ -2,7 +2,9 @@ import * as T from 'three'
 export async function makeRain(scene,city){
  const maps=await Promise.all(JSON.parse(document.getElementById('street').textContent).map(src=>new T.TextureLoader().loadAsync(src)))
  for(let i=0;i<3;i++){let t=maps[i];t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4}
- const target=new T.WebGLRenderTarget(896,512,{type:T.HalfFloatType})
+ const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType})
+ let lastStamp=-Infinity,lastW=1,lastH=1
+ const lastPos=new T.Vector3(),lastDir=new T.Vector3(),curDir=new T.Vector3()
  const tilt=new T.Matrix4(),vertical=new T.Vector3(),forward=new T.Vector3(),mirror=new T.PerspectiveCamera()
  const climate=scene.userData.climate
  const active={value:0},textures={...climate,asphalt:{value:maps[0]},roadBump:{value:maps[1]},roadRough:{value:maps[2]},reflectedRoad:{value:target.texture},mirrorMatrix:{value:tilt},wet:active}
@@ -77,10 +79,19 @@ export async function makeRain(scene,city){
    }
  }
  function render(renderer,camera,sky,water,where,reflections=2){
-   if(!reflections){active.value=0;return}
-   target.setSize(448*reflections,256*reflections)
+   if(!reflections){
+     active.value=0;lastStamp=-Infinity
+     if(lastW!==1||lastH!==1){target.setSize(1,1);lastW=lastH=1}
+     return
+   }
+   const tw=reflections===1?320:640,th=reflections===1?180:360
+   if(lastW!==tw||lastH!==th){target.setSize(tw,th);lastW=tw;lastH=th;lastStamp=-Infinity}
    active.value=(1-T.MathUtils.smoothstep(where.y,20,78))*T.MathUtils.smoothstep(climate.wetness.value,.02,.22)
-   if(camera.position.y<.03||Math.abs(where.z)<61||active.value<.001){active.value=0;return}
+   if(camera.position.y<.03||Math.abs(where.z)<61||active.value<.001){active.value=0;lastStamp=-Infinity;return}
+   const now=climate.clock.value
+   camera.getWorldDirection(curDir)
+   if(now>=lastStamp&&now-lastStamp<1/(reflections===2?30:15)&&camera.position.distanceToSquared(lastPos)<(reflections===2?1:6)&&curDir.dot(lastDir)>.995)return
+   lastStamp=now;lastPos.copy(camera.position);lastDir.copy(curDir)
    mirror.position.copy(camera.position);mirror.position.y=-camera.position.y
    forward.copy(camera.getWorldDirection(forward));forward.y*=-1
    vertical.set(0,1,0).applyQuaternion(camera.quaternion);vertical.y*=-1

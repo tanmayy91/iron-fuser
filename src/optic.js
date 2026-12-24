@@ -3,7 +3,7 @@ import * as T from 'three'
 // Linear-light lens pass. Depth taps are in camera units, so the scale of
 // the contact shadows stays consistent when switching to the aiming camera.
 export function optics(renderer){
- const main=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4})
+ const main=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:0})
  main.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
  const glow=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
  const ping=glow.clone(),full=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
@@ -129,29 +129,35 @@ export function optics(renderer){
   quad.material=mat;renderer.setRenderTarget(target);renderer.render(full,eye)
  }
  function render(scene,camera,strength=0,sway=0,weather=-1,time=0){
+  const u=lens.uniforms
+  const useFx=u.bloomOn.value||u.contactOn.value||(weather>=0&&clouds>0)
+  if(!useFx){
+   renderer.setRenderTarget(null);renderer.render(scene,camera)
+   return {...renderer.info.render}
+  }
   const next=renderer.domElement
   if(w!==next.width||h!==next.height){
    w=next.width;h=next.height
    main.setSize(w,h);glow.setSize(Math.ceil(w/4),Math.ceil(h/4));ping.setSize(glow.width,glow.height)
    texel.set(1/w,1/h)
   }
-  lens.uniforms.speedLines.value=scene.userData.speedLines||0
+  u.speedLines.value=scene.userData.speedLines||0
   renderer.setRenderTarget(main);renderer.render(scene,camera)
   const info={...renderer.info.render}
-  lens.uniforms.adapt.value=scene.userData.sunAdapt||0
-  lens.uniforms.weather.value=weather
+  u.adapt.value=scene.userData.sunAdapt||0
+  u.weather.value=weather
   if(weather>=0){
     const climate=scene.userData.climate
     air.setup(camera,time,weather,w,h,climate,clouds)
-    lens.uniforms.rays.value.copy(air.mat.uniforms.rays.value)
-    lens.uniforms.cloudTime.value=climate.clock.value
-    lens.uniforms.sunDir.value.copy(climate.sunDir.value)
-    lens.uniforms.origin.value.copy(camera.position)
-    lens.uniforms.hazeColor.value.copy(scene.fog.color)
-    lens.uniforms.atmos.value.set(climate.storm.value,climate.rain.value,climate.mist.value)
+    u.rays.value.copy(air.mat.uniforms.rays.value)
+    u.cloudTime.value=climate.clock.value
+    u.sunDir.value.copy(climate.sunDir.value)
+    u.origin.value.copy(camera.position)
+    u.hazeColor.value.copy(scene.fog.color)
+    u.atmos.value.set(climate.storm.value,climate.rain.value,climate.mist.value)
     if(clouds)pass(air.mat,air.target)
   }
-  if(lens.uniforms.bloomOn.value){
+  if(u.bloomOn.value){
   pass(bright,glow)
   copy.set(1/glow.width,0);blur.uniforms.src.value=glow.texture;pass(blur,ping)
   copy.set(0,1/glow.height);blur.uniforms.src.value=ping.texture;pass(blur,glow)

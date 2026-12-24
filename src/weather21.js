@@ -29,7 +29,8 @@ function forecast(t,out){
 // moving sections and missing floors. No permanent boxes over destroyed roofs.
 // 34 m margin from the centre gives the continuous near field 6 m of overlap.
 function shelters(){
-  const span=68,h=512,far=h+16,dim=256,layer=24
+  const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches
+  const span=68,h=512,far=h+16,dim=isMobile?128:256,layer=24
   const depth=new T.DepthTexture(dim,dim,T.UnsignedIntType)
   const target=new T.WebGLRenderTarget(dim,dim,{depthTexture:depth})
   const eye=new T.OrthographicCamera(-span*.5,span*.5,span*.5,-span*.5,0,far)
@@ -46,8 +47,9 @@ function shelters(){
   let stamp=-1e4,area=-1,frames=0
   function redraw(renderer,scene,camera,city,blocks,time,dirty){
     const p=camera.position
-    if(!dirty&&area===blocks?.stats.area&&time>=stamp&&time-stamp<.34&&
-      (p.x-origin.x)**2+(p.z-origin.y)**2<6*6&&!roofChanged())return
+    const minDt=isMobile?.7:.34,minDist=isMobile?12*12:6*6
+    if(!dirty&&area===blocks?.stats.area&&time>=stamp&&time-stamp<minDt&&
+      (p.x-origin.x)**2+(p.z-origin.y)**2<minDist&&!roofChanged())return
     area=blocks?.stats.area;stamp=time;frames++
     origin.set(p.x,p.z)
     eye.position.set(p.x,h,p.z);eye.lookAt(p.x,0,p.z)
@@ -97,7 +99,8 @@ function droplets(scene,climate) {
   const geometry=new T.InstancedBufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute([-1,0,0, 1,0,0, 1,1,0, -1,1,0],3))
   geometry.setIndex([0,1,2,0,2,3])
-  const count=25400
+  const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches
+  const count=isMobile?4200:25400
   geometry.setAttribute('aSeed',new T.InstancedBufferAttribute(Float32Array.from({length:count*4},rand),4))
   const width={value:1600}
   const streaks=new T.Mesh(geometry,new T.ShaderMaterial({
@@ -200,8 +203,9 @@ function droplets(scene,climate) {
       cover.redraw(renderer,scene,camera,city,blocks,climate.clock.value,dirty)
       width.value=renderer.domElement.width
       geometry.instanceCount=Math.floor(count*(.27+.73*amount))
-      ripples.instanceCount=Math.floor(geometry.instanceCount*.105)
-      streaks.visible=true;rings.visible=true
+      streaks.visible=true
+      if(isMobile){rings.visible=false}
+      else{ripples.instanceCount=Math.floor(geometry.instanceCount*.105);rings.visible=true}
     },
     get frames(){return cover.frames}
   }

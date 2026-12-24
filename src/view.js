@@ -32,6 +32,7 @@ async function decodeProbe([width,height,hdr,encoded]){
 }
 const V=T.Vector3
 export async function makeView(canvas,video) {
+  const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches
   const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false})
   const fx=optics(renderer)
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.07,4200)
@@ -75,7 +76,8 @@ export async function makeView(canvas,video) {
   const lightDir=new V(-.44,.96,.58).normalize()
   const sun=new T.DirectionalLight(0xffe3bd,3.65)
   sun.castShadow=true
-  sun.shadow.mapSize.set(3072,3072)
+  const initShadow=isMobile?1024:3072
+  sun.shadow.mapSize.set(initShadow,initShadow)
   Object.assign(sun.shadow.camera,{left:-96,right:96,top:96,bottom:-96,near:1,far:630})
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.bias=-.00018;sun.shadow.normalBias=.055
@@ -167,7 +169,7 @@ export async function makeView(canvas,video) {
     }`
   }))
   skybox.renderOrder=-100;scene.add(skybox)
-  const mirror=new T.PerspectiveCamera(),reflected=new T.WebGLRenderTarget(768,432)
+  const mirror=new T.PerspectiveCamera(),reflected=new T.WebGLRenderTarget(isMobile?256:512,isMobile?144:288)
   const reflection=new T.Matrix4(),refStrength={value:0}
   const water=new T.Mesh(new T.PlaneGeometry(6000,6000), new T.ShaderMaterial({
     uniforms:{...climate,floodFront:{value:0},t:{value:0},pilot:{value:new V()},wake:{value:new V()},sky:{value:sky},ref:{value:reflected.texture},transform:{value:reflection},amount:refStrength},vertexShader:`
@@ -229,7 +231,9 @@ export async function makeView(canvas,video) {
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt((matchMedia('(pointer:coarse)').matches?1850000:8294400)/(innerWidth*innerHeight)))*ratio*renderScale)
+    const cap=isMobile?1.35:2
+    const budget=isMobile?850000:8294400
+    renderer.setPixelRatio(Math.min(devicePixelRatio,cap,Math.sqrt(budget/(innerWidth*innerHeight)))*ratio*renderScale)
     renderer.setSize(innerWidth,innerHeight,false)
   }
   function configure(v){
@@ -242,9 +246,11 @@ export async function makeView(canvas,video) {
       renderer.shadowMap.needsUpdate=!!size
       lastShadow=-Infinity;dirty=true
     }
-    shadowInterval=[1,.16,.11,.079][v.shadows]
+    shadowInterval=isMobile?[1,.28,.18,.11][v.shadows]:[1,.16,.11,.079][v.shadows]
     reflections=v.reflections;stamp=-Infinity
-    reflected.setSize(384*(reflections||1),216*(reflections||1))
+    const rw=reflections===0?96:reflections===1?256:512
+    const rh=reflections===0?54:reflections===1?144:288
+    reflected.setSize(rw,rh)
     fx.configure(v)
     const next=v.resolution/100
     if(renderScale!==next||ratio!==1){
@@ -273,15 +279,16 @@ export async function makeView(canvas,video) {
     // The deck starts in reflection range. Schedule shadows before the
     // first city draw, including the mirror pass, so a PCF sampler never
     // sees an uninitialized fallback texture on the first frame.
-    if((dirty&&(time-lastShadow>=shadowInterval||time<=lastShadow))||last.distanceToSquared(where)>18*18){
+    const shadowDist=isMobile?28*28:18*18
+    if((dirty&&(time-lastShadow>=shadowInterval||time<=lastShadow))||last.distanceToSquared(where)>shadowDist){
       lastShadow=time
       last.copy(where);sun.target.position.copy(where);sun.position.copy(where).addScaledVector(lightDir,335)
       renderer.shadowMap.needsUpdate=true;dirty=false
     }
     refStrength.value=!reflections||scene.userData.inTunnel?0:1-T.MathUtils.smoothstep(Math.abs(where.z),110,225)
     if(refStrength.value===0)stamp=-Infinity
-    else if(time<stamp||time-stamp>=1/(reflections===2?45:28)||
-      camera.position.distanceToSquared(refEye)>2.25||Math.abs(camera.quaternion.dot(refAngle))<.99972||
+    else if(time<stamp||time-stamp>=1/(reflections===2?30:15)||
+      camera.position.distanceToSquared(refEye)>(reflections===2?2.25:9)||Math.abs(camera.quaternion.dot(refAngle))<(reflections===2?.99972:.9985)||
       Math.abs(camera.fov-lastFov)>1||mirror.aspect!==camera.aspect){
       stamp=time;lastFov=camera.fov;refEye.copy(camera.position);refAngle.copy(camera.quaternion)
       camera.getWorldDirection(dir)

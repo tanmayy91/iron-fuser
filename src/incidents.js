@@ -524,7 +524,7 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
  const orbGeo=new T.SphereGeometry(.156,10,7),orbMat=new T.MeshBasicMaterial({color:0xffdec6,toneMapped:false})
  const jetGeo=new T.ConeGeometry(.064,.55,10).rotateX(PI)
  let active=false,clock=0,wave=0,kills=0,clears=0,title='',countdown=0,event='',relayHP=0
- let grace=0,away=0,quota=0,won=false,slow=0,dealScale=1
+ let grace=0,away=0,quota=0,won=false,slow=0
  const hero=new V(),mid=new V()
  function reserve(role){
   let actor=pool.find(a=>!a.used&&a.role===role)
@@ -745,7 +745,7 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
  }
  function damage(e,amount,dir,type='pulse',point=null){
   if(!active||countdown>0||!e||!e.used||e.hp<=0||!Number.isFinite(amount)||amount<0)return 0
-  const dealt=min(e.hp,amount*dealScale)
+  const dealt=min(e.hp,amount)
   e.hp-=dealt;e.flash=.109;e.poise-=dealt
   const shove=dir?.clone?.()||flat(e.p).sub(flat(hero))
   shove.y=0
@@ -1003,6 +1003,5 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
   return {active,wave,kills,clears,alive:live.length,title,countdown,event,relayHP,
    enemies:live.map(e=>({type:e.role,pos:e.p.toArray(),hp:e.hp,state:e.state}))}
  }
- function setDamageScale(s=1){dealScale=Number.isFinite(s)&&s>0?s:1}
- return {get active(){return active},start,clear,update,ray,target,intercept,damage,area,stats,setDamageScale}
+ return {get active(){return active},start,clear,update,ray,target,intercept,damage,area,stats}
 }
