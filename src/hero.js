@@ -23,8 +23,10 @@ function armorMaterial() {
     [.14,.18,3.3],[.29,.85,0],[.283,.891,0],[.275,.84,0]
   ].map(v => new THREE.Vector3(...v));
   const material = new THREE.MeshPhysicalMaterial({
-    side:THREE.DoubleSide, roughness:1, metalness:1, clearcoat:.55, clearcoatRoughness:.16
+    side:THREE.DoubleSide, roughness:1, metalness:1, clearcoat:.64, clearcoatRoughness:.12
   });
+  // Lacquered armor should pick up the sky and studio reflections decisively.
+  material.envMapIntensity=1.14;
   material.onBeforeCompile = shader => {
     shader.uniforms.cover=shade;
     shader.uniforms.titanDetail=detail;
@@ -85,7 +87,7 @@ function armorMaterial() {
       .replace('#include <emissivemap_fragment>', `
         totalEmissiveRadiance += vPlate * vFinish.z;
         float rim = 1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
-        totalEmissiveRadiance += vec3(.026,.046,.069)*rim*rim*rim*vFinish.y;
+        totalEmissiveRadiance += vec3(.036,.066,.1)*rim*rim*rim*vFinish.y;
         // Reflections of the two narrow high-rises beside the hero fill in
         // the missing vertical highlights in the sky-only environment map.
         vec3 refl=reflect(-normalize(vViewPosition),normal);
@@ -562,16 +564,18 @@ function makePlume(parent,hand,label='Ion plume') {
   group.add(halo);
   const iris=nozzle32(group,uniforms,hand);
   const rot=new THREE.Quaternion(),offset=new THREE.Euler();
-  const cruiseColor=new THREE.Color(0x61caff),warmColor=new THREE.Color(0xff931e),burstColor=new THREE.Color(0x1cf3ff);
+  // Every suit throws the same arc-light turbine plume: cyan-white at cruise
+  // and white-hot on a boost burst, matching the repulsor energy of the reference.
+  const cruiseColor=new THREE.Color(0xbfeeff),warmColor=new THREE.Color(0xffe4b8),burstColor=new THREE.Color(0x2df2ff);
   return function updateExhaust(t,thrust,boost,suit,axis,pitch,roll,ignition=0,burst=0){
     group.visible=thrust>.02;
     if(!group.visible){iris(t,0,0,0,0);return}
     const tint=uniforms.tint.value;
-    tint.setHex(suit===0 ? 0xff810d : finishes[suit][strip]);
-    if(!suit)tint.lerp(cruiseColor,Math.min(1,boost*2.7)*(1-ignition));
+    tint.setHex(finishes[suit][strip]);
+    tint.lerp(cruiseColor,Math.min(1,.35+boost*2.4)*(1-ignition));
     const cold=uniforms.flash.value=THREE.MathUtils.smoothstep(burst,.801,.969);
     const heat=THREE.MathUtils.smoothstep(burst,.36,.68)*(1-cold);
-    if(!suit&&burst>0)tint.lerp(warmColor,heat).lerp(burstColor,cold);
+    if(burst>0)tint.lerp(warmColor,heat).lerp(burstColor,cold);
     const [diameter,stretch,rate]=suits[suit].jet;
     uniforms.t.value=t*(.65+.35*rate);
     uniforms.boost.value=boost;

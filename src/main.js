@@ -119,7 +119,7 @@ async function launch(){
  let mode='home',time=0,suit=0,yaw=0,pitch=-.066,turn=0,bank=0,flying=true,landed=false
  let lmb=false,rmb=false,boost=0,aim=0,fire=0,shotDelay=0,hand=0,shockCD=0,power=1,lockedOut=false
  let shake=0,glare=0,notice=0,hints=0,kit=suits[0],ramDelay=0,hitCount=0
- let since=0,frameCount=0,scale=1,shakeTime=0,lastfps=60
+ let since=0,frameCount=0,scale=1,load=0,shakeTime=0,lastfps=60
  let flightShake=0,cameraSpeed=0,cameraAccel=0
  let wingCarry=false
  let deckLoad=0,launchAssist=false,tracking=0,opening=0,launchChase=0,launchAge=5
@@ -1536,10 +1536,12 @@ async function launch(){
      const tunnel=launchChase*(1-aim)*(1-orbit)*(1-fire)
      const speedNow=vel.length()
      const boostRush=boost*(1-aim)*(1-orbit)
-     const desired=61-2.79*tunnel-8.95*runwayLens-4*glide+5.8*aero.front.gain-8*plantView-6*tracking+8*opening+boost*13.5-aim*14+fight*3-core*7+aero.drift*6+Math.sin(aero.flip*.5)**2*6+Math.min(5.5,speedNow*.09)+(diving?3.2:0)
+     // Wide-angle punch on boost with the camera tucked closer to the back:
+     // low, fast and slightly offset, the chase framing of the reference.
+     const desired=61-2.79*tunnel-8.95*runwayLens-4*glide+5.8*aero.front.gain-8*plantView-6*tracking+8*opening+boost*15.5-aim*14+fight*3-core*7+aero.drift*6+Math.sin(aero.flip*.5)**2*6+Math.min(6.5,speedNow*.105)+(diving?3.4:0)
      camera.fov=damp(camera.fov,desired,6.5,dt)
      const chase=boost*(1-tracking)*(1-aim)*(1-orbit)
-     camDist=damp(camDist,4.4+1.17*tunnel+.39*opening+1.49*sweepView+.47*rollView-.493*glidePose-.97*hoverView-1.82*glide-.55*chase-1.19*tracking-.424*pushIn-.25*boost-1.45*aim+fight*.75+core*.48+(actions.holding?1.18:0)+Math.min(1.25,speedNow*.026)*(1-tracking)+boostRush*.42,6,dt)
+     camDist=damp(camDist,4.24+1.17*tunnel+.39*opening+1.49*sweepView+.47*rollView-.493*glidePose-.97*hoverView-1.82*glide-.55*chase-1.19*tracking-.424*pushIn-.42*boost-1.45*aim+fight*.75+core*.48+(actions.holding?1.18:0)+Math.min(1.25,speedNow*.026)*(1-tracking)+boostRush*.42,6,dt)
      offset=damp(offset,.79*(1-sweepView)*(1-tracking)+.168*hoverView-.73*glide-.24*aero.slip*(1-aim)+aim*.13-.62*boost-.34*fight+.68*core+turn*.32*boostRush,6,dt)
      const base=pos.clone().addScaledVector(up,1.34+.174*opening*opening)
      const vertical=new V().crossVectors(lateral,heading)
@@ -1589,7 +1591,7 @@ async function launch(){
      const vibY=(Math.sin(shakeTime*5.1+2.1)+.22*Math.sin(shakeTime*8.2))*flightShake*.0045*cameraDamp
      const vibZ=Math.sin(shakeTime*3.4+1.1)*flightShake*.003*cameraDamp
      const camShake=shake*steady
-     const rollAngle=bank*(visor.active?.08:.13+aero.drift*.27)-.26*aero.slip*(1-aim)*steady+.062*Math.sin(aero.roll)*steady+camShake*Math.cos(shakeTime*95)*.045+Math.sin(shakeTime*4.8)*flightShake*.012*cameraDamp
+     const rollAngle=bank*(visor.active?.08:.17+aero.drift*.3)-.26*aero.slip*(1-aim)*steady+.062*Math.sin(aero.roll)*steady+camShake*Math.cos(shakeTime*95)*.045+Math.sin(shakeTime*4.8)*flightShake*.012*cameraDamp
      if(visor.fpv&&!pier.riding&&!actions.dead){
        hero.root.visible=false
        visor.applyCamera(pos,heading,lateral,up,yaw,pitch,rollAngle,boost,aim)
@@ -1805,8 +1807,8 @@ async function launch(){
    const key=JSON.stringify({...v,meter:false})
    if(lastVideo===key)return
    lastVideo=key
-   scale=1;since=frameCount=recovery=0
-   view.configure(v)
+   scale=1;load=0;since=frameCount=recovery=0
+   view.configure(v);view.load(0)
    fx.quality(v.preset);hero.quality?.(v.preset)
    if(mode==='pause')view.render(time,pos,0,0,vel)
  }
@@ -1846,16 +1848,25 @@ async function launch(){
    pad.poll(raw)
    drawMeter(raw)
    if(!stepping&&mode==='play'&&model.video.adaptive&&!document.hidden){
-     since+=Math.min(.1,raw);frameCount++
-     const interval=isMobile?.85:1.6
+     // Measure real frame time. Only a background-tab suspension (raw > 1 s)
+     // is skipped; capping every slow frame at .1 s used to over-report FPS.
+     if(raw<1){since+=raw;frameCount++}
+     else{since=0;frameCount=0}
+     const interval=isMobile?.85:1.1
      if(since>=interval){
        lastfps=frameCount/since
        recovery=lastfps>=(isMobile?56:57)?recovery+1:0
        const floor=isMobile?.5:Math.min(1,50/model.video.resolution)
        const targetDrop=isMobile?46:49
-       if(lastfps<targetDrop&&scale>floor)scale=Math.max(floor,scale-(lastfps<28?.16:.08))
-       else if(recovery>=(isMobile?4:3)&&scale<1){scale=Math.min(1,scale+.05);recovery=0}
-       view.scale(scale)
+       if(lastfps<targetDrop){
+         if(scale>floor)scale=Math.max(floor,scale-(lastfps<28?.2:.1))
+         else if(load<2&&lastfps<(isMobile?40:44)){load++;recovery=0}
+       }else if(recovery>=(isMobile?4:3)){
+         // Give quality back in the reverse order it was taken.
+         if(load>0){load--;recovery=0}
+         else if(scale<1){scale=Math.min(1,scale+.06);recovery=0}
+       }
+       view.load(load);view.scale(scale)
        frameCount=since=0
      }
    }
@@ -1942,7 +1953,7 @@ async function launch(){
  }
  addEventListener('resize',()=>{if(mode==='pause')view.render(time,pos)})
  if(DEBUG)window.pilot={preflight,touch,carrier,deckFight,invasion,arena,hall,gantry,visor,visitMeridian,sound,options,pad,fx,projectiles,missiles,rounds,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,step(sec){frame(prev+sec*1000)},
-  look(a,b){yaw=a;pitch=b}, setFly(v){flying=v},state:()=>({mode,suit,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
+  look(a,b){yaw=a;pitch=b}, setFly(v){flying=v},state:()=>({mode,suit,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,load,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
  if(!stepping)requestAnimationFrame(frame)
 }
 launch()

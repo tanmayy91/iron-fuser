@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="wordmark" viewBox="0 0 476 84" fill="none" stroke="none" role="img" aria-label="Iron Fuser">
   <title>Iron Fuser</title>
   <defs>
-    <linearGradient id="titanium" x1="0" x2=".06" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#f5efe8"/><stop offset="1" stop-color="#cbbbc4"/></linearGradient>
-    <linearGradient id="amber" x1="0" x2=".15" y1="0" y2="1"><stop stop-color="#ffe7a3"/><stop offset=".48" stop-color="#ffad4f"/><stop offset="1" stop-color="#ff5e6c"/></linearGradient>
+    <linearGradient id="titanium" x1="0" x2=".06" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#e6eff9"/><stop offset="1" stop-color="#9fb0c4"/></linearGradient>
+    <linearGradient id="amber" x1="0" x2=".15" y1="0" y2="1"><stop stop-color="#ffe4a6"/><stop offset=".46" stop-color="#f3b544"/><stop offset="1" stop-color="#d81f2a"/></linearGradient>
   </defs>
   <g transform="translate(16 8) skewX(-8)">
     <!-- IRON (amber) -->

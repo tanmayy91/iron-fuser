@@ -64,8 +64,8 @@ export function stratus(depth){
       float offset=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       float t=t0+stepLen*(.19+.62*offset);
       float sun=clamp(dot(ray,sunDir),0.,1.);
-      vec3 shade=mix(vec3(.32,.44,.60),vec3(.275,.18,.317),dusk);
-      vec3 light=mix(vec3(1.,.925,.84),vec3(1.34,.61,.41),dusk);
+      vec3 shade=mix(vec3(.29,.41,.585),vec3(.265,.17,.305),dusk);
+      vec3 light=mix(vec3(1.03,.945,.845),vec3(1.35,.62,.41),dusk);
       light+=vec3(.74,.49,.33)*pow(sun,9.);
       light=mix(light,vec3(.58,.65,.73),storm*.94);
       shade=mix(shade,vec3(.13,.185,.247),storm);
@@ -98,8 +98,8 @@ export function stratus(depth){
     u.rain.value=climate.rain.value
     u.mist.value=climate.mist.value
     u.sunDir.value.copy(climate.sunDir.value)
-    u.steps.value=level===1?10:22
-    const width=Math.max(1,Math.min(level===1?256:512,Math.round(w*(level===1?.16:.2*level))))
+    u.steps.value=level===1?14:22
+    const width=Math.max(1,Math.min(level===1?320:512,Math.round(w*(level===1?.2:.2*level))))
     target.setSize(width,Math.max(1,Math.round(h*width/w)))
     u.origin.value.copy(camera.position)
     u.rays.value.copy(camera.matrixWorld).setPosition(0,0,0).multiply(camera.projectionMatrixInverse)

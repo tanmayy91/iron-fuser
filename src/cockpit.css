@@ -1,5 +1,5 @@
 /* Hangar controls share the SL motion surfaces and the in-game flight palette. */
-:root{--ice:#a6e2ff;--amber:#ffc358;--line:#c1e0ff37;--panel:linear-gradient(145deg,#2c4156ed,#122032eb 65%,#0f1a2cde);--shine:inset 0 1px #ebfaff23,inset 0 -2px 2px #030c1a72,0 6px 16px #01081745}
+:root{--ice:#93e4ff;--amber:#f3b544;--line:#c1e0ff37;--panel:linear-gradient(145deg,#1c2c3fed,#0c1626eb 65%,#081120de);--shine:inset 0 1px #ebfaff23,inset 0 -2px 2px #030c1a72,0 6px 16px #01081745}
 #menu .sl-component,.sheet .sl-component{
  --action-text:#f2faff;--action-surface:var(--panel);--action-hover:linear-gradient(110deg,#374f69,#213a52);--action-focus:#fff;--action-feedback:linear-gradient(135deg,#2b617a,#193246);
  padding:0;width:auto;min-height:0;border:0;background:none;box-shadow:none

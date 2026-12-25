@@ -43,22 +43,24 @@ export async function makeView(canvas,video) {
   const fx=optics(renderer)
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.07,4200)
   renderer.toneMapping=T.ACESFilmicToneMapping
-  renderer.toneMappingExposure=1.08
+  renderer.toneMappingExposure=1.02
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
-  const [sky,cityLight,bayLight]=await Promise.all([
+  const [sky,cityLight]=await Promise.all([
     new T.TextureLoader().loadAsync(document.getElementById('sky').textContent),
-    ...(typeof DecompressionStream==='function'?lightProbes.map(decodeProbe):[])
+    ...(typeof DecompressionStream==='function'?lightProbes.slice(0,1).map(decodeProbe):[])
   ])
   sky.wrapS=T.RepeatWrapping
   sky.mapping=T.EquirectangularReflectionMapping
   sky.colorSpace=T.SRGBColorSpace
   scene.userData.steelSky=sky
   scene.userData.crowdCamera=camera
+  // The workshop builds its own cool studio environment from hangarLights()
+  // instead of the warm baked probe, matching the dark steel bay and crimson
+  // key/rim setup of the reference.
   if(cityLight){
     scene.environment=cityLight
-    scene.userData.hangarLight=bayLight
   }else{
     // The sky dome and all glass keep the full 4K source. Image-based lighting
     // is already band-limited by the BRDF. Filter just that input to 256 px per
@@ -150,10 +152,21 @@ export async function makeView(canvas,video) {
         float density=smoothstep(.15,.83,lower.r*.65+cloud.r*.35);
         cloud=mix(cloud,vec3(.17+density*.51),storm*.82);
       }
-      vec3 c=cloud*vec3(1.13,1.12,1.1)+vec3(1.,.71,.47)*(.17*pow(glow,12.)+.38*pow(glow,180.));
-      c=mix(vec3(.57,.55,.67),c,smoothstep(-.13,.13,d.y));
+      // Deep cobalt zenith fading into a bright, humid horizon. Filmic
+      // contrast is handled once in the optics pass, so stay close to physical.
+      vec3 day=cloud;
+      float dl=dot(day,vec3(.2126,.7152,.0722));
+      day=mix(vec3(dl),day,1.24);
+      day*=mix(vec3(1.04,1.02,1.),vec3(.54,.70,1.02),smoothstep(.0,.72,d.y));
+      day+=vec3(.1,.18,.34)*pow(1.-clamp(d.y,0.,1.),4.)*.5;
+      // High sunlit veil near the horizon and a crisp solar bloom around the
+      // sun disc; keep the dome clean so no sampler pattern shows at altitude.
+      day+=vec3(.9,.95,1.04)*smoothstep(.36,.02,d.y)*smoothstep(.2,.9,dl)*.1;
+      vec3 c=day+vec3(1.,.71,.47)*(.17*pow(glow,12.)+.38*pow(glow,180.));
+      c=mix(vec3(.34,.44,.58),c,smoothstep(-.13,.13,d.y));
       c+=vec3(3.1,2.52,1.85)*smoothstep(.9982,.99999,glow)*(1.-storm);
       c+=vec3(3.,2.85,2.57)*smoothstep(.99984,.99995,glow)*(1.-storm);
+      c+=vec3(.98,.8,.6)*pow(glow,26.)*.22*(1.-storm);
       if(dusk>.0){
         float band=1.-smoothstep(.0,.68,d.y);
         vec3 blue=cloud*vec3(.73,.53,.81);
@@ -233,8 +246,8 @@ export async function makeView(canvas,video) {
         vec3 bounce=mix(vec3(.09,.24,.34),mix(vec3(.38,.19,.24),vec3(.08,.11,.21),night),max(dusk,night));
         env=mix(env,bounce+env*.42,.38*sheen);
       }
-      vec3 c=mix(vec3(.018,.145,.205)*(n*.4+.74),env*vec3(.68,.92,1.),.12+.76*pow(1.-max(0.,dot(v,norm)),3.));
-      c+=vec3(1.,.68,.36)*pow(clamp(dot(sunDir,d),0.,1.),260.)*3.6*(1.-storm);
+      vec3 c=mix(vec3(.008,.072,.125)*(n*.5+.7),env*vec3(.72,.94,1.),.14+.8*pow(1.-max(0.,dot(v,norm)),3.));
+      c+=vec3(1.,.72,.4)*pow(clamp(dot(sunDir,d),0.,1.),260.)*4.8*(1.-storm);
       c+=vec3(.48,.90,.95)*fall*(wedge*.82+abs(radial)*.145)*(.35+n*.81);
       c=mix(c,hazeColor,(1.-exp(-dist*(.00026+.00163*rain+.004*mist)))*.9);
       if(dist>260.)c=mix(c,coast(-v,dusk),smoothstep(260.,1330.,dist));
@@ -245,7 +258,7 @@ export async function makeView(canvas,video) {
   }))
   water.rotation.x=-Math.PI/2;water.position.y=-5.02;scene.add(water)
   const last=new V(1e5,0,0)
-  let ratio=1,renderScale=1,reflections=2,shadowInterval=.079,dirty=true,lastShadow=-Infinity
+  let ratio=1,renderScale=1,reflections=2,configuredReflections=2,loadLevel=0,shadowInterval=.079,dirty=true,lastShadow=-Infinity
   function sunset(value){
     if(value==='night'){dusk.value=0;night.value=1}
     else{night.value=0;dusk.value=+value}
@@ -256,7 +269,7 @@ export async function makeView(canvas,video) {
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
     const cap=isMobile?(mobileTier==='high'?1.6:1.35):2
-    const budget=isMobile?(isLowMobile?921600:1250000):8294400
+    const budget=isMobile?(isLowMobile?921600:1250000):5500000
     renderer.setPixelRatio(Math.min(devicePixelRatio,cap,Math.sqrt(budget/(innerWidth*innerHeight)))*ratio*renderScale)
     renderer.setSize(innerWidth,innerHeight,false)
   }
@@ -271,9 +284,10 @@ export async function makeView(canvas,video) {
       lastShadow=-Infinity;dirty=true
     }
     shadowInterval=isMobile?[1,.34,.22,.13][v.shadows]:[1,.16,.11,.079][v.shadows]
-    reflections=v.reflections;stamp=-Infinity
-    const rw=reflections===0?96:reflections===1?256:512
-    const rh=reflections===0?54:reflections===1?144:288
+    configuredReflections=v.reflections
+    reflections=loadLevel>0?Math.min(configuredReflections,1):configuredReflections;stamp=-Infinity
+    const rw=reflections===0?96:reflections===1?224:384
+    const rh=reflections===0?54:reflections===1?126:216
     reflected.setSize(rw,rh)
     fx.configure(v)
     const next=v.resolution/100
@@ -311,7 +325,7 @@ export async function makeView(canvas,video) {
     }
     refStrength.value=!reflections||scene.userData.inTunnel?0:1-T.MathUtils.smoothstep(Math.abs(where.z),110,225)
     if(refStrength.value===0)stamp=-Infinity
-    else if(time<stamp||time-stamp>=1/(reflections===2?30:15)||
+    else if(time<stamp||time-stamp>=1/(reflections===2?24:12)||
       camera.position.distanceToSquared(refEye)>(reflections===2?2.25:9)||Math.abs(camera.quaternion.dot(refAngle))<(reflections===2?.99972:.9985)||
       Math.abs(camera.fov-lastFov)>1||mirror.aspect!==camera.aspect){
       stamp=time;lastFov=camera.fov;refEye.copy(camera.position);refAngle.copy(camera.quaternion)
@@ -411,5 +425,6 @@ export async function makeView(canvas,video) {
       renderer.setRenderTarget(target)
     }
   }
-  return {scene,camera,renderer,render,configure,sunset,warm,primePark,weather,get dusk(){return dusk.value===1},get night(){return night.value===1},showcase:hall=>fx.render(hall,camera),shadow:()=>dirty=true,scale(s){if(s!==ratio){ratio=s;resize()}}}
+  return {scene,camera,renderer,render,configure,sunset,warm,primePark,weather,get dusk(){return dusk.value===1},get night(){return night.value===1},showcase:hall=>fx.render(hall,camera),shadow:()=>dirty=true,scale(s){if(s!==ratio){ratio=s;resize()}},
+    load(level){loadLevel=level;fx.setLoad?.(level);reflections=level>0?Math.min(configuredReflections,1):configuredReflections}}
 }

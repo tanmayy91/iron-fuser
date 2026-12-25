@@ -42,8 +42,17 @@ const mobileDefaults=()=>{
  if(tier==='medium'){v.bloom=false;v.resolution=90}
  return v
 }
+// High is the default on desktop: 100% scale, 2x MSAA, 2048 shadows, reduced
+// planar reflections, reduced cloud detail, contact shadows and bloom. Ultra
+// remains a click away for GPUs that can spend 4x MSAA, 3072 shadows and full
+// reflections. Small machines start at medium.
+const desktopDefaults=()=>{
+ const cores=Number(globalThis.navigator?.hardwareConcurrency||0)
+ const mem=Number(globalThis.navigator?.deviceMemory||0)
+ return defaults((cores>0&&cores<=4)||(mem>0&&mem<=4)?'medium':'high')
+}
 const fresh=()=>({
- video:{...defaults('ultra'),adaptive:true,meter:false},
+ video:{...desktopDefaults(),adaptive:true,meter:false},
  audio:{master:1,ambience:1,flight:1,effects:1,ui:1,muted:false},
  controls:{sensitivity:1,deadzone:.16,invertY:false,enabled:true}
 })
