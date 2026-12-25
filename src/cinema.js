@@ -212,8 +212,21 @@ export function createCinema({camera,onState}={}){
     if(root.hidden===visible)root.hidden=!visible
   }
 
+  // Jump to a moment in the active script without skipping its shot entry
+  // hooks. Capture tooling uses this to record any beat without replaying
+  // everything before it.
+  function seek(to){
+    if(!active||!script)return
+    elapsed=clamp(to,0,total)
+    let idx=0
+    for(let i=0;i<script.shots.length;i++){
+      if(elapsed<starts[i]+script.shots[i].dur||i===script.shots.length-1){idx=i;break}
+    }
+    if(idx!==shotIndex){shotIndex=idx;script.shots[idx].onEnter?.(world,out,{seeked:true})}
+  }
+
   return {
-    play,tick,skip,cancel,card,
+    play,tick,skip,cancel,card,seek,
     get active(){return active},
     get id(){return script?.id||''},
     get time(){return elapsed},
