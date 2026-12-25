@@ -22,4 +22,5 @@ const server = createServer(async (req, res) => {
     res.writeHead(503).end('Build the game first with npm run build.')
   }
 })
-server.listen(4173, '127.0.0.1', () => console.log('AEGIS http://127.0.0.1:4173/   Motion Lab /lab'))
+const port = Number(process.env.PORT) || 3000
+server.listen(port, '0.0.0.0', () => console.log(`Iron Fuser http://0.0.0.0:${port}/   Motion Lab /lab`))

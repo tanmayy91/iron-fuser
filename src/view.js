@@ -34,10 +34,13 @@ const V=T.Vector3
 export async function makeView(canvas,video) {
   const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches
   const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false})
+  const lostBanner=document.getElementById('webglLost')
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(lostBanner)lostBanner.hidden=false})
+  canvas.addEventListener('webglcontextrestored',()=>{if(lostBanner)lostBanner.hidden=true;dirty=true})
   const fx=optics(renderer)
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.07,4200)
   renderer.toneMapping=T.ACESFilmicToneMapping
-  renderer.toneMappingExposure=1.05
+  renderer.toneMappingExposure=1.08
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false

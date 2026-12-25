@@ -350,15 +350,15 @@ export function hangar(world,hero,suits){
   }
   const station=makePodium(hall,suits,{box,ring,drum,add,bake},
     {black,gun,tile,alloy,light,cold},shadow)
-  const key=new T.DirectionalLight(0xfff4ea,3.88)
+  const key=new T.DirectionalLight(0xfff1e0,4.25)
   key.position.set(-3.64,2.94,2.44)
-  const edge=new T.DirectionalLight(0xbdddff,7.3)
+  const edge=new T.DirectionalLight(0xaee0ff,8.1)
   edge.position.set(1.3,1.65,-2.31)
-  const rim=new T.PointLight(0xff8448,5.4,3.7)
+  const rim=new T.PointLight(0xff8a3d,6.1,4.2)
   rim.position.set(-1.6,1.36,-1.1)
-  const under=new T.PointLight(0x69caff,1.05,1.9)
+  const under=new T.PointLight(0x67e8f9,1.35,2.4)
   under.position.set(.03,.27,.39)
-  hall.add(key,edge,rim,under,new T.HemisphereLight(0xd5e9ff,0xa9d6ff,.51))
+  hall.add(key,edge,rim,under,new T.HemisphereLight(0xd5e9ff,0x9ac8f8,.56))
   const dots=new T.BufferGeometry(),pts=[]
   for(let j=0;j<990;j++)pts.push(Math.random()*17-8.5,Math.random()*9-.7,Math.random()*10-8)
   dots.setAttribute('position',new T.Float32BufferAttribute(pts,3))
@@ -385,19 +385,20 @@ export function hangar(world,hero,suits){
     oldWidth=w;oldHeight=h;priorZoom=close
     pull=reduced?.matches?+expanded:clamp(pull+(expanded?1:-1)*dt/.69,0,1)
     const overview=smoothstep(pull,0,1)
-    hall.fog.density=lerp(.048,.031,overview)
-    hall.environmentIntensity=.37+.097*overview-.118*close*(1-overview)
+    hall.fog.density=lerp(.044,.029,overview)
+    hall.environmentIntensity=.42+.11*overview-.12*close*(1-overview)
     const zoom=close*(1-overview)
     key.position.set(-3.64,2.94-1.75*zoom,2.44+.56*zoom)
-    key.intensity=3.88-1.14*zoom+.16*overview
-    edge.intensity=7.3-1.85*zoom+.42*overview
+    key.intensity=4.25-1.14*zoom+.18*overview
+    edge.intensity=8.1-1.85*zoom+.46*overview
 
+    const sway=reduced?.matches?0:(1-overview)*(1-zoom)
     const yEye=portrait?2.04:1.53,zEye=portrait?14.6:8.67
     const depression=portrait?.06:.084,shift=portrait?.254:.069
     const z=lerp(mobile?8.72:4.46,mobile?2.42:1.425,zoom)
     camera.fov=34
-    camera.position.set(0,lerp(1.13+.534*zoom,yEye,overview),lerp(z,zEye,overview))
-    camera.rotation.set(-lerp(.002,depression,overview),0,0,'YXZ')
+    camera.position.set(Math.sin(t*.38)*.055*sway,lerp(1.13+.534*zoom+Math.cos(t*.52)*.018*sway,yEye,overview),lerp(z,zEye,overview))
+    camera.rotation.set(-lerp(.002,depression,overview),Math.sin(t*.38)*.008*sway,0,'YXZ')
     const cx=mobile?0:-.12*(1-overview)
     const cy=lerp(mobile?.185:.045-.097*zoom,shift,overview)
     camera.setViewOffset(w,h,cx*w,cy*h,w,h)

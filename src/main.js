@@ -46,9 +46,20 @@ import {createHall} from './hall.js'
 import {createGantry} from './gantry.js'
 import {createJarvisVisor} from './jarvis-visor.js'
 async function launch(){
+ const bootBar=by('bootBar'),bootLabel=by('bootLabel'),bootPct=by('bootPct'),bootTrack=by('bootProgress')
+ const setBoot=async(pct,label)=>{
+   const clamped=Math.max(0,Math.min(100,Math.round(pct)))
+   if(bootBar)bootBar.style.setProperty('--boot-progress',String(Math.max(.04,clamped/100)))
+   if(bootPct)bootPct.textContent=clamped+'%'
+   if(bootLabel)bootLabel.textContent=label
+   if(bootTrack)bootTrack.setAttribute('aria-valuenow',String(clamped))
+   await new Promise(r=>requestAnimationFrame(r))
+ }
+ await setBoot(12,'Loading sky & lighting probes')
  const model=readOptions()
  const [view]=await Promise.all([makeView(canvas,model.video),prepare19()])
  const {scene,camera}=view
+ await setBoot(34,'Building city & harbor geometry')
  const city=createCity(scene),blocks=createBuildings(scene,city.lots),hero=createHero(scene)
  view.weather.city(city,blocks)
  const port=harbor(scene)
@@ -56,6 +67,7 @@ async function launch(){
  const land=terrain(scene,city)
  scene.userData.ground=land.ground
  scene.userData.walks=city.walks
+ await setBoot(58,'Preparing streets & Northstar Pier')
  // Build the ride meshes while road textures decode. Crossing the northern
  // district boundary during boost should only switch visibility.
  const rain=makeRain(scene,city)
@@ -63,6 +75,7 @@ async function launch(){
  view.primePark(pier)
  scene.userData.rain=await rain
  pier.paint(city)
+ await setBoot(76,'Initializing audio & hangar bay')
  const fx=effects(scene,hero),sound=audio(),course=makeCourse(scene)
  sound.prepare()
  // Start the audio graph on a real gesture while the button is still down.
@@ -70,6 +83,7 @@ async function launch(){
  by('menu').addEventListener('pointerdown',()=>sound.init(),{once:true,passive:true})
  const debris=aftermath(scene,land,blocks,sound,city)
  const crowd=createCrowd(scene,city),aero=maneuvers(scene,sound),bay=hangar(scene,hero,suits)
+ await setBoot(90,'Calibrating 36 armor modules')
  function alarm(p,r){pier.alarm(p,r);return crowd.alarm(p,r)}
  scene.userData.alarm=alarm
  let lighting=null
@@ -244,13 +258,26 @@ async function launch(){
    hero.setSuit(suit);bay.select(suit);fx.tint(suit?kit.color:null,kit);sound.suit(suit)
    if(mode==='play'&&hero.root.parent!==scene)scene.add(hero.root)
    if(by('boostStat')){
-     by('boostStat').textContent=Math.round(kit.boost*3.6)
+     const maxSpeed=Math.max(...suits.map(s=>s.boost*3.6))
+     const maxForce=Math.max(...suits.map(s=>s.damage))
+     const maxTime=Math.max(...suits.map(s=>1/s.charge))
+     const speedVal=kit.boost*3.6,timeVal=1/kit.charge
+     by('boostStat').textContent=Math.round(speedVal)
      by('forceStat').textContent=kit.damage.toFixed(2)
-     by('timeStat').textContent=(1/kit.charge).toFixed(1)
+     by('timeStat').textContent=timeVal.toFixed(1)
+     by('barSpeed')?.style.setProperty('--fill',String(Math.max(.12,speedVal/maxSpeed)))
+     by('barForce')?.style.setProperty('--fill',String(Math.max(.12,kit.damage/maxForce)))
+     by('barTime')?.style.setProperty('--fill',String(Math.max(.12,timeVal/maxTime)))
    }
    by('suitName').textContent=by('suitHud').textContent=kit.title.toUpperCase()
    by('suitLabel').textContent=String(suit+1).padStart(2,'0')+' / '+suits.length
    by('spec').textContent=kit.spec
+   const pauseSuitEl=by('pauseSuit')
+   if(pauseSuitEl)pauseSuitEl.textContent=String(suit+1).padStart(2,'0')+' / '+suits.length+' · '+kit.title+' — '+kit.spec
+   const rosterGrid=by('rosterGrid')
+   if(rosterGrid){
+     for(const item of rosterGrid.children)item.setAttribute('aria-current',String(Number(item.dataset.suit)===suit))
+   }
    const detail=by('driveInfo')
    if(detail){
      detail.hidden=!kit.tip
@@ -583,6 +610,7 @@ async function launch(){
  }
  function play(route=false,renew=false,patrol=false,practice=false,invade=invasion.active){
    if(mode==='boot')return
+   setRosterOpen(false)
    manual.hide()
    sound.init();sound.click()
    clearKeys()
@@ -780,6 +808,56 @@ async function launch(){
  }
  by('weatherMode').onclick=changeWeather
  by('sound').onclick=mute
+ const rosterEl=by('suitRoster'),rosterBtn=by('rosterToggle'),rosterCloseBtn=by('rosterClose'),rosterGridEl=by('rosterGrid')
+ let rosterFilter='all'
+ function matchSuitFilter(s,f){
+   if(f==='all')return true
+   if(f==='special')return !!(s.nano||s.modularPod||s.hulkbuster||s.rescueDrones||s.stealthCamo||s.centurion||s.highAltitude||s.refocuser)
+   if(f==='speed')return s.boost*3.6>=500
+   if(f==='heavy')return s.damage>=1.25||!!s.hulkbuster
+   return true
+ }
+ function renderRoster(){
+   if(!rosterGridEl)return
+   rosterGridEl.innerHTML=''
+   suits.forEach((s,i)=>{
+     if(!matchSuitFilter(s,rosterFilter))return
+     const btn=document.createElement('button')
+     btn.type='button'
+     btn.className='roster-item'
+     btn.dataset.suit=String(i)
+     btn.setAttribute('aria-current',String(i===suit))
+     const sw=document.createElement('span')
+     sw.className='roster-swatch'
+     sw.style.background=`linear-gradient(180deg,#${finishes[i][2].toString(16).padStart(6,'0')},#${s.color.toString(16).padStart(6,'0')})`
+     const copy=document.createElement('span')
+     copy.className='roster-copy'
+     const title=document.createElement('b')
+     title.textContent=String(i+1).padStart(2,'0')+' '+s.title
+     const spec=document.createElement('small')
+     spec.textContent=s.spec
+     copy.append(title,spec)
+     btn.append(sw,copy)
+     btn.onclick=()=>{setSuit(i);sound.click()}
+     rosterGridEl.append(btn)
+   })
+ }
+ function setRosterOpen(open){
+   if(!rosterEl||!rosterBtn)return
+   rosterEl.hidden=!open
+   rosterBtn.setAttribute('aria-expanded',String(open))
+   if(open)renderRoster()
+ }
+ if(rosterBtn)rosterBtn.onclick=()=>{setRosterOpen(rosterEl.hidden);sound.click()}
+ if(rosterCloseBtn)rosterCloseBtn.onclick=()=>{setRosterOpen(false);sound.click()}
+ for(const fbtn of document.querySelectorAll('.roster-filters [data-filter]')){
+   fbtn.onclick=()=>{
+     rosterFilter=fbtn.dataset.filter
+     for(const b of document.querySelectorAll('.roster-filters [data-filter]'))b.setAttribute('aria-pressed',String(b===fbtn))
+     renderRoster()
+     sound.click()
+   }
+ }
  document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play'&&!actions.dead)pause()})
  addEventListener('blur',()=>{clearKeys();pause()})
  addEventListener('contextmenu',e=>e.preventDefault())
@@ -851,7 +929,12 @@ async function launch(){
    if(k==='KeyO'){if(!e.repeat)changeWeather();return}
    if(k==='KeyN'){if(mode==='play')setLighting(!view.dusk);else by('lightMode').click();return}
    if(mode==='home'&&k==='KeyY'){suitUp();return}
+   if(mode==='home'&&k==='KeyB'){setRosterOpen(rosterEl?.hidden);return}
+   if(mode==='home'&&k==='Escape'&&rosterEl&&!rosterEl.hidden){setRosterOpen(false);return}
    if(mode==='home'&&(k==='KeyG'||k==='Escape'&&bay.isOverview)){overview(!bay.isOverview);return}
+   if(mode==='home'&&!bay.isOverview&&(k==='ArrowLeft'||k==='ArrowRight')){
+     e.preventDefault();setSuit(suit+(k==='ArrowRight'?1:-1));return
+   }
    if(mode==='home'&&bay.isOverview){
      if(/^Digit[1-9]$/.test(k)){setSuit(Number(k.slice(-1))-1);return}
      if(k==='ArrowLeft'||k==='ArrowRight'){
@@ -1729,15 +1812,16 @@ async function launch(){
    riding:()=>!!pier.riding,dead:()=>actions.dead,options:()=>model.controls,
    suit:()=>kit,gantry:()=>gantry.occupied,eject:()=>priorVeronicaSuit>=0})
  graphics(model.video)
- setSuit(0,true);menu()
+ setSuit(0,true);renderRoster();menu()
  pose(.8);cameraFrame(.01);view.showcase(bay.scene)
+ await setBoot(100,'Ready for launch')
  function preflight(){
    return view.warm?.(hero.root,()=>mode==='home',deck,
      ()=>touch.enabled?[]:[deckFight.preflight(),...invasion.prepare()])
  }
  if(!stepping)preflight()
  by('start').disabled=false;by('start').firstElementChild.textContent='Free flight'
- document.body.dataset.mode=mode
+ setTimeout(()=>{document.body.dataset.mode=mode},stepping?0:160)
  function drawMeter(dt){
    if(meter.hidden)return
    if(mode==='pause'||document.hidden){frames=msTotal=0;meter.textContent='PAUSED';return}
