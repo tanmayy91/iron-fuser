@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Iron Fuser</title>
-<meta name="description" content="A 3D armored flight sandbox featuring 36 modular suits, destructible city blocks, Hall of Armor, Northstar Pier, Meridian skyport, and an invasion campaign.">
+<meta name="description" content="A 3D armored flight sandbox featuring 16 modular suits, destructible city blocks, Hall of Armor, Northstar Pier, Meridian skyport, and an invasion campaign.">
 <meta property="og:title" content="Iron Fuser">
-<meta property="og:description" content="Fly, fight, and explore in 36 modular armored suits across a destructible coastal metropolis.">
+<meta property="og:description" content="Fly, fight, and explore in 16 modular armored suits across a redesigned coastal metropolis.">
 <style>/*STYLE*/</style>
 </head>
 <body data-mode="boot">
@@ -72,7 +72,7 @@
    <span class="boot-iron">IRON</span>
    <span class="boot-fuser">FUSER</span>
   </div>
-  <p class="boot-sub">36 modular suits &middot; Coastal flight sandbox</p>
+  <p class="boot-sub">16 modular suits &middot; Coastal flight sandbox</p>
   <div class="boot-progress-wrap">
    <div class="boot-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bootProgress">
     <div id="bootBar"></div>
@@ -125,11 +125,6 @@
   <div class="pause-heading paused">
    <h2>Paused</h2>
    <p id="pauseSuit">Active armor</p>
-  </div>
-
-  <div id="charSwitch" role="group" aria-label="Playable character">
-   <button type="button" data-hero="iron" aria-pressed="true">Iron Fuser</button>
-   <button type="button" data-hero="swinger" aria-pressed="false">Web-Swinger</button>
   </div>
 
   <div class="actions">
@@ -192,7 +187,7 @@
   <div class="hangar-row">
    <section id="hangarSwitch" class="sl-component" data-kind="buttons-view-switch" data-active="false" aria-label="Hangar view">
     <button id="gallery" title="Hangar [G]" class="motion-button" type="button" data-action aria-label="Hangar" aria-pressed="false">
-      <span class="button-surface" aria-hidden="true"><span class="button-icon"><svg viewBox="0 0 24 24" focusable="false"><g class="view-grid"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></g><g class="view-list"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/></g></svg></span><span class="button-label" data-label>All 36 suits</span><kbd>G</kbd></span>
+      <span class="button-surface" aria-hidden="true"><span class="button-icon"><svg viewBox="0 0 24 24" focusable="false"><g class="view-grid"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></g><g class="view-list"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/></g></svg></span><span class="button-label" data-label>All 16 suits</span><kbd>G</kbd></span>
     </button>
     <p class="component-status" hidden data-status role="status" aria-live="polite" aria-atomic="true">Grid view is active.</p>
    </section>
@@ -230,7 +225,7 @@
    <button type="button" id="rosterClose" aria-label="Close roster"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
   <div class="roster-filters" role="group" aria-label="Filter suits">
-   <button type="button" data-filter="all" aria-pressed="true">All 36</button>
+   <button type="button" data-filter="all" aria-pressed="true">All 16</button>
    <button type="button" data-filter="special" aria-pressed="false">Specials</button>
    <button type="button" data-filter="speed" aria-pressed="false">Speed</button>
    <button type="button" data-filter="heavy" aria-pressed="false">Heavy</button>
@@ -242,7 +237,7 @@
   <button id="prev" type="button" title="Previous armor [←]" aria-label="Previous armor"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
   <div class="picker-info" aria-live="polite">
    <div class="picker-meta">
-    <span id="suitLabel">01 / 36</span>
+    <span id="suitLabel">01 / 16</span>
     <span class="meta-dot" aria-hidden="true">&middot;</span>
     <span id="spec">Balanced</span>
    </div>
@@ -269,9 +264,8 @@
  <div class="hall-top">
   <div class="brand"><svg aria-hidden="true"><use href="#i-wing"/></svg><span>HALL OF ARMOR</span></div>
   <div class="hall-wings" role="group" aria-label="Workshop wings">
-   <button type="button" data-hall-wing="0" aria-pressed="false">Wing I (01–12)</button>
-   <button type="button" data-hall-wing="1" aria-pressed="false">Wing II (13–24)</button>
-   <button type="button" data-hall-wing="2" aria-pressed="true">Wing III (25–36)</button>
+   <button type="button" data-hall-wing="0" aria-pressed="true">Wing I (01–12)</button>
+   <button type="button" data-hall-wing="1" aria-pressed="false">Wing II (13–16)</button>
   </div>
   <button id="hallExit" type="button">Back to menu <kbd>Esc</kbd></button>
  </div>

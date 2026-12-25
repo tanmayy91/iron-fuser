@@ -340,11 +340,10 @@ export function createHall({suits,finishes,statue,hero,canvas:gameCanvas,environ
   holoRing.position.y=1.98;holoRing.rotation.x=PI*.35;consoleGroup.add(holoRing)
   room.add(consoleGroup)
 
-  // Three browsable 12-bay wings cover all 36 armors cleanly.
+  // Two browsable 12-bay wings cover all 16 armors cleanly.
   const wingTitles=[
-    'Wing I · Classic AEGIS (01–12)',
-    'Wing II · Tactical & Flight (13–24)',
-    'Wing III · Stark & Specialty (25–36)'
+    'Wing I · Core Fleet (01–12)',
+    'Wing II · Specialty & Stark (13–16)'
   ]
   const bayCount=12
   const bays=[]
@@ -467,7 +466,7 @@ export function createHall({suits,finishes,statue,hero,canvas:gameCanvas,environ
 
   const keys=new Set()
   const statueCache=new Map()
-  let active=false,wing=2,px=0,pz=5.8,yaw=0,pitch=-.08
+  let active=false,wing=0,px=0,pz=5.8,yaw=0,pitch=-.08
   let walkPhase=0,walkWeight=0,runBlend=0,hallTime=0,bodyOffsetYaw=0,turnRate=0
   let selectedSuit=0,wearingSuit=false,suitUpTimer=0,latchStep=0
   let nearBay=null,nearConsole=false,toast='',toastTimer=0
@@ -596,7 +595,7 @@ export function createHall({suits,finishes,statue,hero,canvas:gameCanvas,environ
       consoleUi.hidden=false
     }else if(nearBay&&nearBay.suitIdx>=0){
       const s=suits[nearBay.suitIdx]
-      prompt.textContent=`[E] Suit up in ${s.title} (${s.spec})  ·  ← / → Browse 36 armors  ·  [Tab] Switch Wing`+(wearingSuit?'  ·  [X] Step out':'')
+      prompt.textContent=`[E] Suit up in ${s.title} (${s.spec})  ·  ← / → Browse 16 armors  ·  [Tab] Switch Wing`+(wearingSuit?'  ·  [X] Step out':'')
       consoleUi.hidden=true
     }else{
       prompt.textContent=(wearingSuit?`${suits[selectedSuit].title} active`:'Tony Stark')+

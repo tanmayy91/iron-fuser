@@ -1542,59 +1542,10 @@ body.touch33 #stick33.boost:before{border-color:#ffd378}
 }
 
 /* ==========================================================================
-   15. DUAL-CHARACTER SWITCHER & NIGHT MODE (STRICT ZERO GLOW)
+   15. NIGHT MODE BUTTON (STRICT ZERO GLOW)
    ========================================================================== */
-#charSwitch{
-  display:inline-flex;align-items:center;gap:4px;
-  padding:3px;
-  margin-bottom:10px;
-  background:rgba(10,12,20,0.82);
-  border:1px solid rgba(255,255,255,0.22);
-  border-radius:8px;
-  box-shadow:none;
-}
-#charSwitch button{
-  appearance:none;border:1px solid transparent;
-  background:transparent;color:rgba(240,244,252,0.72);
-  font-family:'Barlow Condensed',system-ui,sans-serif;
-  font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
-  padding:6px 14px;border-radius:5px;cursor:pointer;
-  transition:background .14s ease,color .14s ease,border-color .14s ease;
-  box-shadow:none!important;filter:none!important;
-}
-#charSwitch button:hover{
-  color:#fff;background:rgba(255,255,255,0.08);
-}
-#charSwitch button[aria-pressed="true"][data-hero="iron"]{
-  background:rgba(255,184,77,0.2);
-  border-color:rgba(255,196,104,0.72);
-  color:#ffe9be;
-}
-#charSwitch button[aria-pressed="true"][data-hero="swinger"]{
-  background:rgba(220,40,68,0.26);
-  border-color:rgba(255,104,128,0.78);
-  color:#ffdbe2;
-}
-body.hero-swinger #hud .suitinfo{
-  border-left-color:#ff4560!important;
-}
-body.hero-swinger #charSwitch{
-  border-color:rgba(255,104,128,0.38);
-}
 #lightMode[data-light="night"]{
   border-color:rgba(126,184,255,0.58)!important;
   color:#d6e9ff!important;
-}
-body.touch33 #touchQuick33 [data-touch="Backquote"]{
-  border-color:rgba(255,112,138,0.55);
-}
-body.hero-swinger.touch33 #touchQuick33 [data-touch="Backquote"]{
-  background:rgba(220,40,68,0.32)!important;
-  border-color:#ff8ea3!important;
-  color:#fff!important;
-}
-@media(max-height:520px){
-  #charSwitch{margin-bottom:6px;padding:2px}
-  #charSwitch button{padding:4px 10px;font-size:11px}
 }
 

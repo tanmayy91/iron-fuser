@@ -60,41 +60,41 @@ function roadTexture(random, bridge = false) {
       ctx.fillRect(x, y, w, h)
     }
     ctx.scale(n / s, n / s)
-    rect(0, 0, s, s, '#44474c')
+    rect(0, 0, s, s, '#242a35')
     function street() {
       for (const lane of [-6, -2, 2, 6]) {
         for (const wheel of [-.86, .86]) {
           for (let i = 0; i < 9; i++) {
-            rect(lane + wheel - .6 + random() * .65, 0, .65, s, '#080c1410')
+            rect(lane + wheel - .6 + random() * .65, 0, .65, s, '#05080f18')
           }
         }
       }
       const stop = bridge ? 0 : 10
       for (const side of [-1, 1]) {
-        rect(side * .15 - .06, stop, .12, s - 2 * stop, '#eaba64')
-        rect(side * 7.65 - .08, stop, .16, s - 2 * stop, '#cac8be')
+        rect(side * .15 - .06, stop, .12, s - 2 * stop, '#f2cc73')
+        rect(side * 7.65 - .08, stop, .16, s - 2 * stop, '#e8eef5')
         for (let y = stop + 1; y < s - stop; y += 6) {
-          rect(side * 4 - .085, y, .17, 2.8, '#d1d2cc')
+          rect(side * 4 - .09, y, .18, 2.8, '#eef3f8')
         }
         if (bridge) continue
         for (let y = 21; y < s - 17; y += 24) {
           // storm drains
-          rect(side * 8.3 - .36, y, .72, .95, '#27292e')
-          for (let k = 1; k <= 5; k++) rect(side * 8.3 - .33, y + .15*k, .66, .036, '#777a7d')
+          rect(side * 8.3 - .36, y, .72, .95, '#191e26')
+          for (let k = 1; k <= 5; k++) rect(side * 8.3 - .33, y + .15*k, .66, .036, '#6e7b8a')
         }
-        for (let k = 0; k < 4; k++) rect(side * (8.1 + k * .2) - .12, stop, .24, s - 2*stop, '#12182c2a')
+        for (let k = 0; k < 4; k++) rect(side * (8.1 + k * .2) - .12, stop, .24, s - 2*stop, '#0c132030')
       }
       if (bridge) return
       for (const y of [10.2, s - 13.8]) {
-        for (let x = -7.8; x < 8; x += 1.05) rect(x, y, .58, 3.6, '#d4d3c9')
+        for (let x = -7.8; x < 8; x += 1.05) rect(x, y, .58, 3.6, '#f0f4f8')
       }
       for (const turn of [0, 1]) {
         ctx.save()
         if (turn) {ctx.translate(0, s); ctx.rotate(Math.PI)}
-        rect(.18, s-15.35, 7.5, .38, '#e5e1d5')
+        rect(.18, s-15.35, 7.5, .38, '#f4f7fa')
         for (const x of [2, 6]) {
-          rect(x-.11, s-25, .22, 4, '#d3d0c8')
-          ctx.fillStyle = '#d3d0c8'
+          rect(x-.11, s-25, .22, 4, '#eef2f7')
+          ctx.fillStyle = '#eef2f7'
           ctx.beginPath()
           ctx.moveTo(x, s-19)
           ctx.lineTo(x-.65, s-21.5)
@@ -115,14 +115,14 @@ function roadTexture(random, bridge = false) {
         ctx.translate(s, 0)
         ctx.rotate(Math.PI * .5)
       }
-      rect(9,9,86,86,'#9a9996')
-      rect(9.22,9.22,85.56,85.56,'#797b7c')
+      rect(9,9,86,86,'#cfd7e2')
+      rect(9.22,9.22,85.56,85.56,'#a3b1c2')
       for (let x = 0; x < 38; x++) for (let y = 0; y < 38; y++) {
-        const g = 145 + Math.floor(random() * 16)
-        rect(9.26+x*2.25,9.26+y*2.25,2.215,2.215,'rgb('+ (g+3)+','+ (g+2)+','+g+')')
+        const g = 188 + Math.floor(random() * 18)
+        rect(9.26+x*2.25,9.26+y*2.25,2.215,2.215,'rgb('+ (g-2)+','+ (g+4)+','+ (g+11)+')')
       }
       for (let i = 0; i < 4; i++) {
-        rect(9.8, 9.8, 3.5, .6, '#c09a5c')
+        rect(9.8, 9.8, 3.5, .6, '#65c4cc')
         for (let k = 0; k < 28; k++) {
           const x = 1 + random()*6, y = 19 + random()*65
           rect(x, y, .2 + random()*1.3, .2+random()*2.5, '#12152419')

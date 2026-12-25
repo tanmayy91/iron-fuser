@@ -45,7 +45,7 @@ const manifest=[
 
 // Gaskets, graphite, shell, edge, accent, underplate, vents, light pipe,
 // hot core, frame, visor and joint collar. Keep indices aligned with hero.js.
-export const finishes=[
+const allFinishes=[
  [0x08070b,0x363339,0xbe0712,0x79767a,0xd9131c,0x6e0713,0x050408,0x7ae2ff,0xcdfaff,0xb59c6f,0xfce6a0,0x80683c],
  [0x160e10,0x33212a,0xe76722,0xffbc64,0xffdb75,0x9d300f,0x130a13,0x37edcf,0xeaffff,0xffaf4a,0xffddaa,0xb0712e],
  [0x121320,0x262236,0x453f61,0xa49aba,0x9553ea,0x211d34,0x0c0a18,0xb276ff,0xf7cfff,0xb9aacb,0xb1b5c7,0x626e92],
@@ -112,10 +112,15 @@ const hardware={
   Stealth:{guard:.14,carry:.42,throttle:5.2,stealthCamo:true,blades:true,tip:'Mark 15 Sneaky. Enter toggles optical camo to drop locks and deal 2.2× ambush hits · Y stealth blades.'},
   'Silver Centurion':{gauntlet:1.25,guard:.11,throttle:4.4,centurion:true,blades:true,modularPod:true,rotaryGun:true,autoTurret:true,tip:'Mark 33 heavy munitions. Y energizer blades · 0 auto-tracking shoulder gatling · 7 wrist gun · I missiles.'}
 }
-export const suits=manifest.map(([title,spec,cruise,boost,damage,charge,jet],i)=>({
- title,spec,cruise,boost,damage,charge,jet,color:finishes[i][7],
- throttle:4.1,run:6.9,sprint:12.6,carry:0,gauntlet:1,guard:.18,...hardware[title]
-}))
+const activeIds=[0,1,2,11,18,19,20,25,26,27,29,30,31,32,33,34]
+export const finishes=activeIds.map(id=>allFinishes[id])
+export const suits=activeIds.map((rawIndex,i)=>{
+ const [title,spec,cruise,boost,damage,charge,jet]=manifest[rawIndex]
+ return {
+  title,spec,cruise,boost,damage,charge,jet,rawIndex,color:finishes[i][7],
+  throttle:4.1,run:6.9,sprint:12.6,carry:0,gauntlet:1,guard:.18,...hardware[title]
+ }
+})
 
 // Panels are drawn in millimetres. Build a single indexed mesh per joint so
 // even the intricate accessory packs are cheap to exhibit in the hangar.
@@ -125,7 +130,7 @@ const clip=x=>max(0,min(1,x))
 const v=(x,y,z)=>new T.Vector3(x,y,z)
 const white=new T.Color(0xffffff)
 function panelSet(index){
-  const rgb=finishes[index].map((c,i)=>{
+  const rgb=allFinishes[index].map((c,i)=>{
     const col=new T.Color(c)
     if(i===7||i===8)col.lerp(white,i===7?.06:.28).multiplyScalar(2.5)
     return col
@@ -853,8 +858,9 @@ function driveFx(rig){
   const hands=[]
   for(const palm of rig.palms)hands.push(attach(palm,arc))
   return {set(i){
-    const [count,winding,wave,width,speed]=drives[i]
-    tint.value.setHex(suits[i].color)
+    const raw=suits[i]?.rawIndex??i
+    const [count,winding,wave,width,speed]=drives[raw]||drives[0]
+    tint.value.setHex(suits[i]?.color??suits[0].color)
     shape.value.set(count,winding,wave,width)
     rate.value=speed
   },update(time,fire,left,dual,hit,fist){
@@ -915,13 +921,14 @@ export function suitRig(rig){
   const {spine,head,limbs}=rig
   const packages=new Map(),jets=driveFx(rig)
   const k={t:0,glide:0,boost:0,hit:0,rotor:0,brake:0}
-  let idx=-1,parts=[],recovery=0,flight=0
+  let idx=-1,raw=-1,parts=[],recovery=0,flight=0
   function set(index){
     if(idx===index)return
     for(const {mesh,parent} of parts)parent.remove(mesh)
     idx=index
-    if(!packages.has(index))packages.set(index,buildAccessories(index,rig))
-    parts=packages.get(index)
+    raw=suits[index]?.rawIndex??index
+    if(!packages.has(raw))packages.set(raw,buildAccessories(raw,rig))
+    parts=packages.get(raw)
     for(const {mesh,parent} of parts)parent.add(mesh)
     recovery=flight=k.rotor=k.brake=0
     jets.set(index)
@@ -929,7 +936,7 @@ export function suitRig(rig){
   function pose(state,dt){
     if(idx<0)set(0)
     const {time:t=0,fly=0,speed=0,boost=0,phase=0,action='idle',fire=0}=state
-    const [left,right,open,bend,knee,roll,freq,sweep,kick]=movement[idx]||movement[0]
+    const [left,right,open,bend,knee,roll,freq,sweep,kick]=movement[raw]||movement[0]
     const posed=state.statue||state.showcase
     const inAir=posed?0:clip(+fly)
     const beat=sin(t*freq)
@@ -951,12 +958,12 @@ export function suitRig(rig){
     const clean=1-clip(max(recovery,state.dive||0,abs(sin((state.flip||0)*.5)),abs(sin((state.roll||0)*.5))))
     const sail=flight*clean*inAir*(action==='sweep'||action==='nanoblade'?1-clip(phase*6)*clip((1-phase)*9):1)
     k.t=t;k.glide=posed?(state.statue?.02:.13):flight;k.boost=boost;k.hit=recovery
-    if(idx>=18){
+    if(raw>=18){
       const braking=clip(max(state.arrest||0,abs(state.drift||0),state.airReturn||0))
       k.brake=posed?0:k.brake+(braking-k.brake)*(1-exp(-ease*16))
       // Integrate speed rather than multiplying the animation clock by it.
-      if(idx===26)k.rotor=(k.rotor+ease*(.28+24*k.hit))%TAU
-      if(idx===23)k.rotor=state.statue?0:(k.rotor+ease*(.52+flight*(3.25+3.1*boost)))%TAU
+      if(raw===26)k.rotor=(k.rotor+ease*(.28+24*k.hit))%TAU
+      if(raw===23)k.rotor=state.statue?0:(k.rotor+ease*(.52+flight*(3.25+3.1*boost)))%TAU
     }
     for(const {mesh,driver,s} of parts)driver?.(mesh,s,k,state)
     jets.update(t,palm||fire?recovery:0,hand,!solo,release,fist)
@@ -1014,7 +1021,7 @@ export function suitRig(rig){
         const returnArc=sin(PI*clip((contact-.53)/.47))
         const support=solo&&hand!==i?1:.19
         const follow=release*support,rev=wind*support
-        switch(idx){
+        switch(raw){
           case 0: elbow.rotation.x+=.19*rev;break
           case 1: arm.rotation.z-=s*.29*follow;elbow.rotation.x+=.43*rev;break
           case 2: arm.rotation.x+=.38*rev;elbow.rotation.x+=.5*follow;break

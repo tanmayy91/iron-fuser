@@ -1,5 +1,6 @@
 import {MathUtils as M,Quaternion,Vector3} from 'three'
 import {makeMotionLayers} from './motion32.js'
+import {suits} from './suits.js'
 
 const {lerp,clamp,smoothstep:fade}=M
 const {cos,sin,atan2,acos,hypot,max,min,abs,PI}=Math
@@ -393,7 +394,8 @@ export function makeMotion(rig){
     const stable=state.grounded??!fly
     const attached=state.tetherTarget&&action==='idle'&&!aim&&!fire
     pull=menu?0:decay(pull,+!!attached,attached?23:16,dt)
-    const heavy=+(suit===2),sport=+(suit===1)
+    const raw=suits[suit]?.rawIndex??suit
+    const heavy=+(raw===2),sport=+(raw===1)
     const snap=menu||wasMenu
     wasMenu=menu
     const damping=(value,target,k)=>snap?target:decay(value,target,k,dt)
@@ -729,7 +731,7 @@ export function makeMotion(rig){
     }
     const cutWeight=fade(walk,.1,.7)
     const loc={bound,extend,unroll,stopRun,cutX:cutX*cutWeight,cutZ:cutZ*cutWeight,dt,dx,dz,moved,plantCut,set,windup,run:walk,cycle,span,pace,sprint,swingAngle:heading,reverse,valid,ground:grounded,side,ahead}
-    const p={dt,snap,show,clip,special:suit===26&&state.shotDelay!==undefined,glideWing:state.glideWing||0,opening:state.ignition||0,float,prep,slip,carve,spread,catchAir,lower,walk,grounded,windup,ready,breach,flare,stopRun,airReturn,airDrive,fit,hover,prone,boost,tuck,bank,stop,strafe,launch,turn,drift,dive,
+    const p={dt,snap,show,clip,special:raw===26&&state.shotDelay!==undefined,glideWing:state.glideWing||0,opening:state.ignition||0,float,prep,slip,carve,spread,catchAir,lower,walk,grounded,windup,ready,breach,flare,stopRun,airReturn,airDrive,fit,hover,prone,boost,tuck,bank,stop,strafe,launch,turn,drift,dive,
       fall,time:t,tilt:lean+hunch,heading:heading+shoulders+yawSlip,aim,fire,pitch}
     for(let i=0;i<limbs.length;i++){
       const leg=limbs[i]
@@ -755,7 +757,7 @@ export function makeMotion(rig){
       const drive=(1-grounded)*(1-tuck)*(clip.pose[(s===clip.side)?4:5]*clip.weight+clip.flight[i?4:5]*clip.wing)
       leg.thigh.rotation.x+=bendLoad+.146*liftOff*s+drive
       leg.knee.rotation.x-=1.22*bendLoad+.078*liftOff+1.32*drive
-      leg.thigh.rotation.z+=s*((suit===20?.059:.023)*follow+.027*abs(leanInto)+.053*flareBack)
+      leg.thigh.rotation.z+=s*((raw===20?.059:.023)*follow+.027*abs(leanInto)+.053*flareBack)
       // Knees pull to either side of the chest while the boots clear
       // the ground. Keep one shin slightly ahead through the rotation.
       if(fold>0){
@@ -800,7 +802,7 @@ export function makeMotion(rig){
       const slot=i?clip.right:clip.left,airSlot=i?6:16
       leg.arm.position.y+=clip.weight*clip.pose[slot+9]+clip.wing*clip.flight[airSlot+9]
       leg.arm.position.z+=.028*loaded-.032*leanInto*s-clip.weight*clip.pose[slot+8]-clip.wing*clip.flight[airSlot+8]
-      leg.arm.position.x+=s*(suit===19?.046:.008)*follow
+      leg.arm.position.x+=s*(raw===19?.046:.008)*follow
       if(bound){
         leg.arm.position.x+=(s*.035-.007)*windup*bound
         leg.arm.position.y+=(.006-.008*s)*windup*bound
@@ -954,8 +956,9 @@ export function makeMotion(rig){
       // The individual kit pose is now applied. Keep the distinctive
       // asymmetry but carry drag in the elbow rather than a bent wrist.
       if(follow>.001){
+        const raw=suits[suit]?.rawIndex??suit
         const {arm,elbow,knee,thigh}=l
-        const manta=suit===18,heavy=suit===19,comet=suit===20
+        const manta=raw===18,heavy=raw===19,comet=raw===20
         const inside=s*leanInto
         const returnFlight=follow*(1-fade(releaseTime,.015,.1))
         const load=returnFlight*(.24+.52*boost)
@@ -981,7 +984,7 @@ export function makeMotion(rig){
       }
       const footRoll=.043*s-.115*strafe+.024*leanInto
       // Open the outside jet a little more on the long and broad drives.
-      const fanOut=(suit===17||suit===19||suit===20)?.14*follow:0
+      const fanOut=(suits[suit]?.rawIndex===17||suits[suit]?.rawIndex===19||suits[suit]?.rawIndex===20)?.14*follow:0
       const handRoll=(.08+fanOut)*s-.09*strafe+.061*leanInto
       if(trimSoles>.001)direct(l.boot,hip,l.thigh,l.knee,false,jetPitch,footRoll,.946*trimSoles)
       const handTrim=trimHands*(clips.name==='launch'?1:1-clips.weight)

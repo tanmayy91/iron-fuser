@@ -1714,7 +1714,7 @@ export function createHero(scene) {
     assembly.close();
     armor.set(suit);
     wardrobe.set(suit);
-    if(suit===20)auxiliary??=fitAuxiliaryJets(limbs);
+    if(suits[suit]?.title==='Comet')auxiliary??=fitAuxiliaryJets(limbs);
   }
   function update(dt,state){
     if(suit<0||state.suit!=null)setSuit(state.suit??0);
@@ -1746,7 +1746,7 @@ export function createHero(scene) {
     }
     wardrobe.pose(state,dt);
     motion.exhaust(state,suit);
-    if(suit===20)for(const fire of auxiliary)fire(state);
+    if(suits[suit]?.title==='Comet'&&auxiliary)for(const fire of auxiliary)fire(state);
     assembly.update(state.assembly);
     root.updateMatrixWorld(true);
   }

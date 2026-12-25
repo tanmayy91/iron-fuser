@@ -510,16 +510,16 @@ class Batch {
     return mesh;
   }
 }
-const grey=new THREE.Color(0x888987), dark=new THREE.Color(0x49494a), light=new THREE.Color(0xc1bfba);
+const grey=new THREE.Color(0x526273), dark=new THREE.Color(0x1f2836), light=new THREE.Color(0xe9eff5);
 const alarm=new THREE.Color(0xff351a);
-const trim=['#809aab','#e3c9a3','#ba947a','#bc9367','#515c6d','#d4bca3'].map(c=>new THREE.Color(c));
+const trim=['#56c4d3','#f0d5a4','#f28b74','#e2b878','#29394f','#e3eef5'].map(c=>new THREE.Color(c));
 const palettes=[
-  [0xc6faff,0x99bec6,0xf1f6ff,0x9ad2d6,0xdcd6f1],
-  [0xfff3df,0xfbdbc6,0xe7e5e6],
-  [0xefa397,0xfad791,0xded4e2,0xb8b1bb],
-  [0xffd1ac,0xe4baaf,0xb49d95,0xfef0d5],
-  [0x88969d,0xbfc1bf,0xa2abbd,0x6d737b],
-  [0xfff7ef,0xcac2b4,0xc3aba2]
+  [0x9bf0f5,0x58bcc9,0xf4f9ff,0x64d9cb,0xc9dcff],
+  [0xfff8f0,0xffd7c2,0xe8f0f7],
+  [0xff9e8d,0xffcf87,0xeaf2f8,0x85b9cf],
+  [0xffe0c4,0xdcf0f2,0x8baec0,0xfaf6f0],
+  [0x283e56,0x6f92ad,0x3a6a85,0x1a2838],
+  [0xf7f5f0,0xbde0dc,0xf5d6c6]
 ];
 function design(lot) {
   const hotel=lot.x===32&&lot.z===248;

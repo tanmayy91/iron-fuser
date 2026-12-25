@@ -1,17 +1,18 @@
 import * as THREE from 'three'
 import {isDeck} from './runway.js'
 
-// Lightweight city-scale landmark & rooftop detail pass built directly from
-// city.lots so every LED billboard, helipad, beacon spire, and roof water tower
-// sits flush against real skyscrapers while keeping mobile draw calls tiny.
+// Neo-Coastal skyline redesign built directly on top of city.lots with minimal
+// InstancedMesh draw calls: illuminated sky-bridges connecting towers, lush
+// green rooftop gardens with canopy trees, vertical architectural LED light
+// fins, coastal landmark LED billboards, solar terraces, helipads, and spires.
 
 const SIGNS=[
-  {title:'IRON FUSER',sub:'MARK 85 · ONLINE',bg:['#090418','#33102f','#d93a54'],ink:'#ffe6b0',accent:'#7be9ff'},
-  {title:'NEXUS LABS',sub:'QUANTUM TRANSIT',bg:['#041322','#0a3154','#1888a8'],ink:'#e6fbff',accent:'#67ffd6'},
-  {title:'MERIDIAN',sub:'SKYPORT EXPRESS',bg:['#1b0b26','#52185c','#e6603c'],ink:'#fff2d4',accent:'#ffb84d'},
-  {title:'NORTHSTAR',sub:'PIER · COASTWAY',bg:['#071728','#14366b','#ff5b7f'],ink:'#f8fbff',accent:'#ffe27a'},
-  {title:'ARC CORE',sub:'CLEAN ENERGY 2049',bg:['#03181a','#0d4a4d','#21b3b3'],ink:'#e3fff9',accent:'#75f5ff'},
-  {title:'NIGHTLINE',sub:'DOWNTOWN · 24H',bg:['#16071c','#3b124d','#f23c8c'],ink:'#ffe8f3',accent:'#ffbd4d'},
+  {title:'IRON FUSER',sub:'EMERALD BAY · MK 85',bg:['#041824','#0c4b6e','#25b8c9'],ink:'#f2fcff',accent:'#ffd479'},
+  {title:'COASTLINE',sub:'SKYWAY TRANSIT',bg:['#06262a','#0f6a6b','#44d9b8'],ink:'#effffb',accent:'#ffe28a'},
+  {title:'SOLARIS',sub:'TOWER RESIDENCES',bg:['#231326','#78324c','#f27f5c'],ink:'#fff5eb',accent:'#79f0ff'},
+  {title:'VERTIGO',sub:'OBSERVATION DECK',bg:['#0b1830','#1d4587','#4cb4e6'],ink:'#f4fbff',accent:'#ff9d7a'},
+  {title:'NOVA BAY',sub:'MARINA DISTRICT',bg:['#062129','#135266','#38c7c4'],ink:'#ecfffd',accent:'#ffd166'},
+  {title:'PALM TOWERS',sub:'WATERFRONT PLAZA',bg:['#1b1224','#59245e','#ff6e7f'],ink:'#fff1f5',accent:'#7af5e8'},
 ]
 
 function makeSignTexture(sign){
@@ -25,27 +26,27 @@ function makeSignTexture(sign){
   g.fillStyle=grad
   g.fillRect(0,0,512,256)
 
-  // Subtle LED pixel scanlines
-  g.fillStyle='rgba(0,0,0,0.16)'
+  // Subtle architectural louver lines
+  g.fillStyle='rgba(0,0,0,0.14)'
   for(let y=0;y<256;y+=4)g.fillRect(0,y,512,1.5)
 
-  // Crisp architectural frame bars
+  // Crisp coastal frame bars
   g.strokeStyle=sign.accent
   g.lineWidth=6
   g.strokeRect(10,10,492,236)
   g.fillStyle=sign.accent
-  g.fillRect(28,34,92,8)
-  g.fillRect(392,214,92,8)
+  g.fillRect(28,34,104,8)
+  g.fillRect(380,214,104,8)
 
-  // Geometric skyline pulse motif
-  g.fillStyle='rgba(255,255,255,0.14)'
+  // Wave / skyline graphic accent
+  g.fillStyle='rgba(255,255,255,0.18)'
   for(let i=0;i<7;i++){
-    const bx=352+i*20,bh=24+((i*37)%58)
-    g.fillRect(bx,124-bh/2,12,bh)
+    const bx=354+i*19,bh=26+((i*31)%56)
+    g.fillRect(bx,124-bh/2,11,bh)
   }
 
   g.fillStyle=sign.ink
-  g.font='800 58px "Barlow Condensed","Oxanium",system-ui,sans-serif'
+  g.font='800 56px "Barlow Condensed","Oxanium",system-ui,sans-serif'
   g.textBaseline='middle'
   g.fillText(sign.title,34,116)
 
@@ -64,12 +65,12 @@ function makeHelipadTexture(){
   c.width=256;c.height=256
   const g=c.getContext('2d')
   g.clearRect(0,0,256,256)
-  g.fillStyle='rgba(28,34,46,0.92)'
+  g.fillStyle='rgba(20,30,44,0.92)'
   g.beginPath();g.arc(128,128,120,0,Math.PI*2);g.fill()
-  g.strokeStyle='#ffc24f'
+  g.strokeStyle='#5de0e6'
   g.lineWidth=14
   g.beginPath();g.arc(128,128,100,0,Math.PI*2);g.stroke()
-  g.fillStyle='#f8f9fc'
+  g.fillStyle='#f4f8fc'
   g.fillRect(88,68,20,120)
   g.fillRect(148,68,20,120)
   g.fillRect(88,118,80,20)
@@ -90,20 +91,21 @@ export function enhanceCity(scene,lots){
   scene.add(root)
 
   const dummy=new THREE.Object3D()
-  const anchors=[]
 
   // Pre-build billboard materials & textures
   const signMats=SIGNS.map(s=>new THREE.MeshBasicMaterial({
     map:makeSignTexture(s),
     toneMapped:false,
-    color:new THREE.Color(1.05,1.05,1.05)
+    color:new THREE.Color(1.04,1.04,1.04)
   }))
   const boardGeo=new THREE.PlaneGeometry(1,1)
-  const frameMat=new THREE.MeshStandardMaterial({color:0x151822,roughness:.55,metalness:.75})
+  const frameMat=new THREE.MeshStandardMaterial({color:0x101c2b,roughness:.45,metalness:.8})
   const frameGeo=new THREE.BoxGeometry(1,1,1)
 
-  const mastPos=[],beaconPos=[],padPos=[],trimPos=[],towerPos=[]
+  const mastPos=[],beaconPos=[],padPos=[],trimPos=[],solarPos=[],finPos=[]
+  const gardenPos=[],treePos=[],bridgeDefs=[]
   const boardPlacements=[]
+  const tallLots=[]
 
   for(let i=0;i<lots.length;i++){
     const lot=lots[i]
@@ -111,21 +113,19 @@ export function enhanceCity(scene,lots){
     if(lot.x===32&&lot.z===248)continue
     const {x,z,w,d,floors,style}=lot
     const top=floors*4
-    const r=seeded((lot.seed||lot.id||i)+91)
+    const r=seeded((lot.seed||lot.id||i)+173)
 
-    // Store real rooftop swing anchors for the Web-Swinger character
-    if(floors>=6){
-      anchors.push({x,y:top,z,w,d,floors})
+    if(floors>=12&&Math.abs(x)<340&&z>-360&&z<520){
+      tallLots.push({x,z,w,d,top,floors})
     }
 
-    // Glowing Times-Square-style downtown LED billboards flush on tall avenue towers
-    const nearCenter=Math.abs(x)<230&&z>-240&&z<460
-    const maxBoards=isMobile?22:42
-    if(nearCenter&&floors>=10&&w>=16&&d>=16&&boardPlacements.length<maxBoards&&r()<.46){
+    // Coastal landmark LED billboards flush on prominent avenue towers
+    const nearCenter=Math.abs(x)<250&&z>-260&&z<460
+    const maxBoards=isMobile?20:38
+    if(nearCenter&&floors>=10&&w>=16&&d>=16&&boardPlacements.length<maxBoards&&r()<.44){
       const signIdx=Math.floor(r()*SIGNS.length)
       const bw=Math.min(w*.74,24),bh=bw*.5
       const by=Math.max(18,Math.min(top-bh*.75,top*(.46+r()*.28)))
-      // Face toward the central boulevard/player spawn direction
       const faceZ=z<320?1:-1
       const faceX=Math.abs(x)>70?(x>0?-1:1):0
       if(faceX!==0&&r()<.45){
@@ -142,27 +142,76 @@ export function enhanceCity(scene,lots){
       }
     }
 
-    // Rooftop details via InstancedMesh
+    // Vertical architectural LED light fins along flagship skyscrapers
+    if(floors>=15&&w>=14&&d>=14&&finPos.length<(isMobile?140:260)&&r()<.58){
+      const finH=top*.84
+      const finY=top*.5
+      const cIdx=i%3
+      finPos.push([x+w*.5+.18,finY,z+d*.5-.6,finH,cIdx])
+      finPos.push([x-w*.5-.18,finY,z-d*.5+.6,finH,cIdx])
+    }
+
+    // Spire masts + blinking aviation beacons
     if(floors>=14&&w>=16&&d>=16&&r()<.52){
-      const mx=x+(r()-.5)*w*.32
-      const mz=z+(r()-.5)*d*.32
-      const mh=9+r()*12
+      const mx=x+(r()-.5)*w*.28
+      const mz=z+(r()-.5)*d*.28
+      const mh=10+r()*14
       mastPos.push([mx,top,mz,mh])
       beaconPos.push([mx,top+mh+.25,mz])
     }
 
-    if(floors>=8&&floors<=28&&w>=22&&d>=22&&r()<.24){
+    // Modern turquoise helipads
+    if(floors>=9&&floors<=28&&w>=22&&d>=22&&r()<.24){
       padPos.push([x,top+.09,z,Math.min(w,d)*.34])
+    }else if(floors>=5&&floors<=18&&w>=16&&d>=16&&gardenPos.length<(isMobile?75:150)&&r()<.38){
+      // Lush green rooftop garden terraces + stylized canopy tree clusters
+      const gw=w*.74,gd=d*.74
+      gardenPos.push([x,top+.14,z,gw,gd])
+      const treeCount=Math.min(isMobile?3:5,2+Math.floor(r()*3))
+      for(let k=0;k<treeCount;k++){
+        const tx=x+(r()-.5)*(gw-3.2)
+        const tz=z+(r()-.5)*(gd-3.2)
+        const sc=.75+r()*.75
+        treePos.push([tx,top+.28,tz,sc,k%2])
+      }
     }
 
-    // Warm/cyan neon crown edge strips along tall skyscrapers
-    if(floors>=16&&(style===1||r()<.26)){
-      trimPos.push([x,top-.35,z,w+.28,d+.28,i%3])
+    // Architectural crown accent bands
+    if(floors>=14&&(style===1||r()<.34)){
+      trimPos.push([x,top-.35,z,w+.32,d+.32,i%3])
     }
 
-    // Classic rooftop timber/steel water towers
-    if(floors>=7&&floors<=18&&w>=15&&d>=15&&r()<.22){
-      towerPos.push([x-w*.26,top,z+d*.22])
+    // Sleek rooftop solar arrays replacing old timber water towers
+    if(floors>=7&&floors<=20&&w>=15&&d>=15&&r()<.26){
+      solarPos.push([x-w*.2,top+.26,z+d*.18,Math.min(w*.42,8),Math.min(d*.38,6)])
+    }
+  }
+
+  // Pair neighboring skyscrapers with glowing elevated sky-bridges
+  const maxBridges=isMobile?14:26
+  const usedPairs=new Set()
+  for(let i=0;i<tallLots.length&&bridgeDefs.length<maxBridges;i++){
+    const a=tallLots[i]
+    for(let j=i+1;j<tallLots.length&&bridgeDefs.length<maxBridges;j++){
+      const b=tallLots[j]
+      const dx=b.x-a.x,dz=b.z-a.z
+      const dist=Math.hypot(dx,dz)
+      const sameAxis=(Math.abs(dx)<12&&dist>a.d*.5+b.d*.5+8&&dist<a.d*.5+b.d*.5+34)||
+                     (Math.abs(dz)<12&&dist>a.w*.5+b.w*.5+8&&dist<a.w*.5+b.w*.5+34)
+      if(!sameAxis)continue
+      const key=i+':'+j
+      if(usedPairs.has(key))continue
+      const sharedTop=Math.min(a.top,b.top)
+      if(sharedTop<46)continue
+      const y=Math.round(sharedTop*(.58+((i+j)%3)*.09))
+      const span=Math.max(10,dist-(Math.abs(dx)<12?(a.d+b.d)*.48:(a.w+b.w)*.48))
+      if(span<8||span>36)continue
+      usedPairs.add(key)
+      bridgeDefs.push({
+        cx:(a.x+b.x)*.5,y,cz:(a.z+b.z)*.5,
+        span,rotY:Math.atan2(dx,dz)
+      })
+      break
     }
   }
 
@@ -188,10 +237,78 @@ export function enhanceCity(scene,lots){
   }
   root.add(signGroup)
 
+  // Glowing Sky-Bridges (3 instanced meshes total)
+  const bridgeTrimMat=new THREE.MeshBasicMaterial({color:0x63f0ff,toneMapped:false})
+  if(bridgeDefs.length){
+    const deckMat=new THREE.MeshStandardMaterial({color:0xdde6f0,metalness:.55,roughness:.3})
+    const glassMat=new THREE.MeshStandardMaterial({color:0x4bc8de,metalness:.75,roughness:.18,transparent:true,opacity:.68})
+    const decks=new THREE.InstancedMesh(new THREE.BoxGeometry(5.2,.8,1),deckMat,bridgeDefs.length)
+    const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(5.4,2.8,1),glassMat,bridgeDefs.length)
+    const glowStrips=new THREE.InstancedMesh(new THREE.BoxGeometry(5.5,.38,1),bridgeTrimMat,bridgeDefs.length)
+    bridgeDefs.forEach((b,i)=>{
+      dummy.position.set(b.cx,b.y,b.cz);dummy.rotation.set(0,b.rotY,0);dummy.scale.set(1,1,b.span);dummy.updateMatrix()
+      decks.setMatrixAt(i,dummy.matrix)
+      dummy.position.set(b.cx,b.y+1.6,b.cz);dummy.updateMatrix()
+      rails.setMatrixAt(i,dummy.matrix)
+      dummy.position.set(b.cx,b.y-.45,b.cz);dummy.updateMatrix()
+      glowStrips.setMatrixAt(i,dummy.matrix)
+    })
+    decks.instanceMatrix.needsUpdate=true
+    rails.instanceMatrix.needsUpdate=true
+    glowStrips.instanceMatrix.needsUpdate=true
+    root.add(decks,rails,glowStrips)
+  }
+
+  // Vertical architectural LED light fins
+  const finColors=[new THREE.Color(0x52ecff),new THREE.Color(0xff9c73),new THREE.Color(0x63ffd6)]
+  const finMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false})
+  let fins=null
+  if(finPos.length){
+    fins=new THREE.InstancedMesh(new THREE.BoxGeometry(.36,1,.36),finMat,finPos.length)
+    finPos.forEach(([x,y,z,h,c],i)=>{
+      dummy.position.set(x,y,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,h,1);dummy.updateMatrix()
+      fins.setMatrixAt(i,dummy.matrix)
+      fins.setColorAt(i,finColors[c])
+    })
+    fins.instanceMatrix.needsUpdate=true
+    if(fins.instanceColor)fins.instanceColor.needsUpdate=true
+    root.add(fins)
+  }
+
+  // Rooftop garden decks + stylized canopy trees
+  if(gardenPos.length){
+    const turfMat=new THREE.MeshStandardMaterial({color:0x328a58,roughness:.9,metalness:.02})
+    const turfs=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.28,1),turfMat,gardenPos.length)
+    gardenPos.forEach(([x,y,z,gw,gd],i)=>{
+      dummy.position.set(x,y,z);dummy.rotation.set(0,0,0);dummy.scale.set(gw,1,gd);dummy.updateMatrix()
+      turfs.setMatrixAt(i,dummy.matrix)
+    })
+    turfs.instanceMatrix.needsUpdate=true
+    root.add(turfs)
+  }
+  if(treePos.length){
+    const trunkMat=new THREE.MeshStandardMaterial({color:0x5e493a,roughness:.92})
+    const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.78})
+    const leafPalette=[new THREE.Color(0x2ea062),new THREE.Color(0x4fbf6f)]
+    const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.28,1.8,5),trunkMat,treePos.length)
+    const crowns=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.45,0),leafMat,treePos.length)
+    treePos.forEach(([x,y,z,sc,c],i)=>{
+      dummy.position.set(x,y+.9*sc,z);dummy.rotation.set(0,0,0);dummy.scale.set(sc,sc,sc);dummy.updateMatrix()
+      trunks.setMatrixAt(i,dummy.matrix)
+      dummy.position.set(x,y+2.5*sc,z);dummy.rotation.set(0,i*.9,0);dummy.scale.set(sc,sc*.86,sc);dummy.updateMatrix()
+      crowns.setMatrixAt(i,dummy.matrix)
+      crowns.setColorAt(i,leafPalette[c])
+    })
+    trunks.instanceMatrix.needsUpdate=true
+    crowns.instanceMatrix.needsUpdate=true
+    if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true
+    root.add(trunks,crowns)
+  }
+
   // Instanced antenna masts
-  const mastMat=new THREE.MeshStandardMaterial({color:0x95a0b3,metalness:.75,roughness:.38})
+  const mastMat=new THREE.MeshStandardMaterial({color:0xb5c9dc,metalness:.82,roughness:.28})
   if(mastPos.length){
-    const masts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.28,1,6),mastMat,mastPos.length)
+    const masts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.3,1,6),mastMat,mastPos.length)
     mastPos.forEach(([x,y,z,h],i)=>{
       dummy.position.set(x,y+h*.5,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,h,1);dummy.updateMatrix()
       masts.setMatrixAt(i,dummy.matrix)
@@ -200,8 +317,8 @@ export function enhanceCity(scene,lots){
     root.add(masts)
   }
 
-  // Blinking red aviation beacons
-  const beaconMat=new THREE.MeshBasicMaterial({color:0xff3348,toneMapped:false})
+  // Blinking aviation beacons
+  const beaconMat=new THREE.MeshBasicMaterial({color:0xff4054,toneMapped:false})
   if(beaconPos.length){
     const beacons=new THREE.InstancedMesh(new THREE.SphereGeometry(.42,8,6),beaconMat,beaconPos.length)
     beaconPos.forEach(([x,y,z],i)=>{
@@ -226,10 +343,10 @@ export function enhanceCity(scene,lots){
 
   // Rooftop crown accent light bands
   const trimMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false})
-  const trimColors=[new THREE.Color(0x52dcff),new THREE.Color(0xff9c4a),new THREE.Color(0xff528e)]
+  const trimColors=[new THREE.Color(0x52ecff),new THREE.Color(0xffc971),new THREE.Color(0xff6b8b)]
   let trims=null
   if(trimPos.length){
-    trims=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.42,1),trimMat,trimPos.length)
+    trims=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.46,1),trimMat,trimPos.length)
     trimPos.forEach(([x,y,z,w,d,c],i)=>{
       dummy.position.set(x,y,z);dummy.rotation.set(0,0,0);dummy.scale.set(w,1,d);dummy.updateMatrix()
       trims.setMatrixAt(i,dummy.matrix)
@@ -240,35 +357,35 @@ export function enhanceCity(scene,lots){
     root.add(trims)
   }
 
-  // Classic rooftop water towers (tank + legs grouped cleanly as 2 instanced meshes)
-  if(towerPos.length){
-    const tankMat=new THREE.MeshStandardMaterial({color:0x6d5746,roughness:.85,metalness:.1})
-    const capMat=new THREE.MeshStandardMaterial({color:0x3f434a,roughness:.6,metalness:.5})
-    const tanks=new THREE.InstancedMesh(new THREE.CylinderGeometry(1.75,1.8,3.6,10),tankMat,towerPos.length)
-    const caps=new THREE.InstancedMesh(new THREE.ConeGeometry(2.05,1.35,10),capMat,towerPos.length)
-    towerPos.forEach(([x,y,z],i)=>{
-      dummy.position.set(x,y+2.5,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix()
-      tanks.setMatrixAt(i,dummy.matrix)
-      dummy.position.set(x,y+4.95,z);dummy.updateMatrix()
-      caps.setMatrixAt(i,dummy.matrix)
+  // Rooftop tilted solar arrays
+  if(solarPos.length){
+    const panelMat=new THREE.MeshStandardMaterial({color:0x102f52,metalness:.88,roughness:.16})
+    const panels=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.18,1),panelMat,solarPos.length)
+    solarPos.forEach(([x,y,z,sw,sd],i)=>{
+      dummy.position.set(x,y,z);dummy.rotation.set(.24,0,0);dummy.scale.set(sw,1,sd);dummy.updateMatrix()
+      panels.setMatrixAt(i,dummy.matrix)
     })
-    tanks.instanceMatrix.needsUpdate=true
-    caps.instanceMatrix.needsUpdate=true
-    root.add(tanks,caps)
+    panels.instanceMatrix.needsUpdate=true
+    root.add(panels)
   }
 
   function update(time,isNight,isDusk){
     const pulse=.55+.45*Math.sin(time*2.8)
-    beaconMat.color.setRGB(1.1+pulse*1.6,.12+.14*pulse,.16+.14*pulse)
+    beaconMat.color.setRGB(1.1+pulse*1.6,.14+.14*pulse,.18+.14*pulse)
     const boost=isNight?1.85:isDusk?1.35:.95
     for(const m of signMats){
       m.color.setRGB(boost,boost,boost)
     }
     if(trims){
       trims.visible=isNight||isDusk
-      trimMat.color.setScalar(isNight?1.8:.9)
+      trimMat.color.setScalar(isNight?1.85:.95)
     }
+    if(fins){
+      fins.visible=isNight||isDusk
+      finMat.color.setScalar(isNight?1.55:.82)
+    }
+    bridgeTrimMat.color.setRGB(.38*(isNight?1.9:isDusk?1.3:.75),.92*(isNight?1.9:isDusk?1.3:.75),1*(isNight?1.9:isDusk?1.3:.75))
   }
 
-  return {root,anchors,update,count:{billboards:boardPlacements.length,rooftops:mastPos.length+padPos.length+towerPos.length}}
+  return {root,update,count:{billboards:boardPlacements.length,bridges:bridgeDefs.length,gardens:gardenPos.length,fins:finPos.length}}
 }
