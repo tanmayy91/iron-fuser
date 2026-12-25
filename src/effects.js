@@ -47,7 +47,7 @@ export function effects(scene,hero){
     const beam=beams[i]
     if(!end){beam.visible=false;continue}
     const u=beam.material.uniforms
-    u.ink.value.set(signature??0xff401e)
+    u.ink.value.set(signature??0x9feaff)
     u.drive.value.set(2.9/wind,.76+rate*.24,.14)
     u.detail.value=detail
     const start=1-Math.min(1,beamTime*4.4)
@@ -152,7 +152,7 @@ export function effects(scene,hero){
    return ring
  })
  let ringIndex=0
- const impactLight=new T.PointLight(0xff9a42,0,26);scene.add(impactLight)
+ const impactLight=new T.PointLight(0xffa94a,0,26);scene.add(impactLight)
  let fl=0,li=0,dust=0,spark=0
  function flash(p,color,size,max){
    const f=flashes[fl++%flashes.length]
@@ -162,10 +162,10 @@ export function effects(scene,hero){
   let s=lines[li++%lines.length]
   s.a.copy(a);s.b.copy(b);s.life=s.max=laser?.12:.119
   const u=s.mesh.material.uniforms
-  u.ink.value.set(signature??(laser?0xff532a:0x25d6ff))
+  u.ink.value.set(signature??(laser?0x9feaff:0x25d6ff))
   u.drive.value.set(2.2/wind,.7+.3*rate,.16)
   s.width=(laser?.234:.313)*diameter
-  flash(a,signature??(laser?0xff6222:0x44e7ff),laser?.5:.8,.075)
+  flash(a,signature??(laser?0xc9f4ff:0x44e7ff),laser?.5:.8,.075)
  }
  function shatter(p,d) {
    // Impact ribbons are outside the body silhouette. The flash expires
@@ -220,10 +220,10 @@ export function effects(scene,hero){
    }
  }
  function hit(p,n,scale=1,continuous=false) {
-   impactLight.color.set(0xff9a42)
+   impactLight.color.set(0xffae52)
   const flare=p.clone().addScaledVector(n,1.3)
   const spread=continuous?.6:1
-  flash(flare,0xff7926,11*scale*spread,continuous?.125:.32);flash(flare,0xffedb5,4.7*scale*spread,continuous?.09:.19)
+  flash(flare,0xff8f33,11*scale*spread,continuous?.125:.32);flash(flare,0xfff0c4,4.7*scale*spread,continuous?.09:.19)
   impactLight.position.copy(p).addScaledVector(n,2.7);impactLight.intensity=(continuous?144:380)*scale*scale
   for(let j=0;j<(continuous?8:12+scale*4);j++){
    const smoke=j<(continuous?1:3)
@@ -232,7 +232,7 @@ export function effects(scene,hero){
    s.vel.set(rand()-.5,rand()-.42,rand()-.5).addScaledVector(n,.42).multiplyScalar((smoke?6:24)*(rand()+.45)*scale)
    s.life=s.max=smoke?.85+rand()*.72:.15+rand()*.43
    s.size=(smoke?5+rand()*5:.14+rand()*.48)*scale
-   s.mesh.material.color.set(smoke?(rand()<.5?0x857872:0x696362):(rand()<.42?0xff7f21:0xffdba6))
+   s.mesh.material.color.set(smoke?(rand()<.5?0x857872:0x696362):(rand()<.42?0xffa63d:0xffe0ad))
   }
  }
  function wave(p,r){

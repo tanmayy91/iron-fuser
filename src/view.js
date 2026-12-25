@@ -157,11 +157,11 @@ export async function makeView(canvas,video) {
       vec3 day=cloud;
       float dl=dot(day,vec3(.2126,.7152,.0722));
       day=mix(vec3(dl),day,1.24);
-      day*=mix(vec3(1.04,1.02,1.),vec3(.54,.70,1.02),smoothstep(.0,.72,d.y));
+      day*=mix(vec3(.84,.93,1.06),vec3(.52,.69,1.03),smoothstep(.0,.72,d.y));
       day+=vec3(.1,.18,.34)*pow(1.-clamp(d.y,0.,1.),4.)*.5;
       // High sunlit veil near the horizon and a crisp solar bloom around the
       // sun disc; keep the dome clean so no sampler pattern shows at altitude.
-      day+=vec3(.9,.95,1.04)*smoothstep(.36,.02,d.y)*smoothstep(.2,.9,dl)*.1;
+      day+=vec3(.8,.9,1.06)*smoothstep(.36,.02,d.y)*smoothstep(.2,.9,dl)*.07;
       vec3 c=day+vec3(1.,.71,.47)*(.17*pow(glow,12.)+.38*pow(glow,180.));
       c=mix(vec3(.34,.44,.58),c,smoothstep(-.13,.13,d.y));
       c+=vec3(3.1,2.52,1.85)*smoothstep(.9982,.99999,glow)*(1.-storm);

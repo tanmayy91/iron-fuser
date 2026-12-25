@@ -259,7 +259,7 @@ async function launch(){
    suit=(n+suits.length)%suits.length;kit=suits[suit]
    resetSpecialty()
    missiles.clear();rounds.clear()
-   hero.setSuit(suit);bay.select(suit);fx.tint(suit?kit.color:null,kit);sound.suit(suit)
+   hero.setSuit(suit);bay.select(suit);fx.tint(kit?kit.color:null,kit);sound.suit(suit)
    if(mode==='play'&&hero.root.parent!==scene)scene.add(hero.root)
    if(by('boostStat')){
      const maxSpeed=Math.max(...suits.map(s=>s.boost*3.6))

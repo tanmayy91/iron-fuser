@@ -122,7 +122,7 @@ export function optics(renderer){
    g=g*g*(3.-2.*g)*.36+g*.64;
    float luma=dot(g,vec3(.2126,.7152,.0722));
    g=mix(g,g*vec3(.92,.985,1.09)+vec3(.006,.02,.04)*(1.-luma),smoothstep(.52,.0,luma)*.52);
-   g=mix(g,g*vec3(1.07,1.015,.93),smoothstep(.48,.96,luma)*.55);
+   g=mix(g,g*vec3(1.045,1.012,.955),smoothstep(.48,.96,luma)*.55);
    float sat=dot(g,vec3(.2126,.7152,.0722));
    g=mix(vec3(sat),g,1.17);
    vec2 vq=v-.5;
