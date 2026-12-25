@@ -15,10 +15,12 @@ const SIGNS=[
   {title:'PALM TOWERS',sub:'WATERFRONT PLAZA',bg:['#1b1224','#59245e','#ff6e7f'],ink:'#fff1f5',accent:'#7af5e8'},
 ]
 
-function makeSignTexture(sign){
+function makeSignTexture(sign,isMobile=false){
   const c=document.createElement('canvas')
-  c.width=512;c.height=256
+  const scale=isMobile?.5:1
+  c.width=512*scale;c.height=256*scale
   const g=c.getContext('2d')
+  if(scale!==1)g.scale(scale,scale)
   const grad=g.createLinearGradient(0,0,512,256)
   grad.addColorStop(0,sign.bg[0])
   grad.addColorStop(.52,sign.bg[1])
@@ -56,7 +58,7 @@ function makeSignTexture(sign){
 
   const tex=new THREE.CanvasTexture(c)
   tex.colorSpace=THREE.SRGBColorSpace
-  tex.anisotropy=4
+  tex.anisotropy=isMobile?2:4
   return tex
 }
 
@@ -94,7 +96,7 @@ export function enhanceCity(scene,lots){
 
   // Pre-build billboard materials & textures
   const signMats=SIGNS.map(s=>new THREE.MeshBasicMaterial({
-    map:makeSignTexture(s),
+    map:makeSignTexture(s,isMobile),
     toneMapped:false,
     color:new THREE.Color(1.04,1.04,1.04)
   }))
@@ -369,22 +371,25 @@ export function enhanceCity(scene,lots){
     root.add(panels)
   }
 
-  function update(time,isNight,isDusk){
+  function update(time,isNight,isDusk,bloomOn=true){
     const pulse=.55+.45*Math.sin(time*2.8)
-    beaconMat.color.setRGB(1.1+pulse*1.6,.14+.14*pulse,.18+.14*pulse)
-    const boost=isNight?1.85:isDusk?1.35:.95
+    // Slight vibrancy boost compensates cleanly when post-process bloom is off on low-end phones.
+    const glowGain=bloomOn?1:1.18
+    beaconMat.color.setRGB((1.1+pulse*1.6)*glowGain,(.14+.14*pulse)*glowGain,(.18+.14*pulse)*glowGain)
+    const boost=(isNight?1.85:isDusk?1.35:.95)*(bloomOn?1:1.12)
     for(const m of signMats){
       m.color.setRGB(boost,boost,boost)
     }
     if(trims){
       trims.visible=isNight||isDusk
-      trimMat.color.setScalar(isNight?1.85:.95)
+      trimMat.color.setScalar((isNight?1.85:.95)*glowGain)
     }
     if(fins){
       fins.visible=isNight||isDusk
-      finMat.color.setScalar(isNight?1.55:.82)
+      finMat.color.setScalar((isNight?1.55:.82)*glowGain)
     }
-    bridgeTrimMat.color.setRGB(.38*(isNight?1.9:isDusk?1.3:.75),.92*(isNight?1.9:isDusk?1.3:.75),1*(isNight?1.9:isDusk?1.3:.75))
+    const bt=(isNight?1.9:isDusk?1.3:.75)*glowGain
+    bridgeTrimMat.color.setRGB(.38*bt,.92*bt,bt)
   }
 
   return {root,update,count:{billboards:boardPlacements.length,bridges:bridgeDefs.length,gardens:gardenPos.length,fins:finPos.length}}

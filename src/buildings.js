@@ -326,17 +326,19 @@ function atlas() {
   // The old layer's random stream also seeds the facade and rooftop layers.
   // Overwrite it only after those have been painted.
   for(const [i,s] of [7,16,17,18].entries())pixels.set(roomPanel(g,i,rnd),s*n*n*4);
+  const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches;
   const tex=new THREE.DataArrayTexture(pixels,n,n,layers);
   tex.colorSpace=THREE.SRGBColorSpace;
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
   tex.magFilter=THREE.LinearFilter; tex.minFilter=THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps=true;tex.anisotropy=4;tex.needsUpdate=true;
+  tex.generateMipmaps=true;tex.anisotropy=isMobile?2:4;tex.needsUpdate=true;
   return tex;
 }
 
 function architectureMaterial(scene,field) {
   const sky=scene.userData.steelSky;
   const tex=atlas();
+  const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches;
   const mat=new THREE.MeshLambertMaterial({vertexColors:true});
   mat.onBeforeCompile=shader=>{
     linkArchitecture(shader,scene,field);
@@ -347,7 +349,7 @@ function architectureMaterial(scene,field) {
         faceUVW=skinUVW;
         faceWorld=(modelMatrix*vec4(position,1.0)).xyz;
         faceDir=mat3(modelMatrix)*normal;`);
-    shader.fragmentShader='uniform sampler2D citySky; uniform highp sampler2DArray citySkin; varying vec3 faceUVW,faceWorld,faceDir;\n'+cityUniforms+shader.fragmentShader
+    shader.fragmentShader=(isMobile?'#define MOBILE_ARCH 1\n':'')+'uniform sampler2D citySky; uniform highp sampler2DArray citySkin; varying vec3 faceUVW,faceWorld,faceDir;\n'+cityUniforms+shader.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
         vec3 layer=faceUVW;
         layer.z=floor(layer.z+.5);
@@ -374,6 +376,7 @@ function architectureMaterial(scene,field) {
           wall=textureGrad(citySkin,vec3(st,slice),dxCity,dyCity);
           wall.rgb*=.79+.21*smoothstep(.0,.08,min(st.x,1.-st.x));
         }else if(layer.z>=7.)wall=textureGrad(citySkin,layer,dxCity,dyCity);
+        #ifndef MOBILE_ARCH
         if(layer.z==15.){
           vec2 tile=faceWorld.xz*1.25;
           vec2 seam=abs(fract(tile+.5)-.5);
@@ -382,13 +385,21 @@ function architectureMaterial(scene,field) {
           vec3 grit=textureGrad(citySkin,vec3(faceWorld.xz*.61,14.),dxCity*3.21,dyCity*3.21).rgb;
           wall.rgb*=mix(vec3(.77),vec3(1.16),grit)*(1.-line*.51*(1.-smoothstep(.012,.08,aa)));
         }
+        #endif
         ${cityBays}
         diffuseColor.rgb *= wall.rgb;
+        #ifndef MOBILE_ARCH
         if(faceWorld.y<67. && layer.z<10. && layer.z!=-2.){
           vec2 wearCoord=vec2(faceWorld.x+faceWorld.z,-faceWorld.y)*.105;
           vec3 patina=textureLod(citySkin,vec3(wearCoord,14.),1.2).rgb;
           diffuseColor.rgb*=mix(vec3(1.),patina*1.21,.72*(1.-smoothstep(20.,67.,faceWorld.y)));
-        }`)
+        }
+        #else
+        if(faceWorld.y<55. && layer.z<10. && layer.z!=-2.){
+          // Cheap baked vertical ambient shading replaces extra texture reads on phones.
+          diffuseColor.rgb*=.86+.14*smoothstep(0.,55.,faceWorld.y);
+        }
+        #endif`)
       .replace('#include <opaque_fragment>',`
         ${facadeLight(sky)}
         if (wall.a<0.995 && roomGlass) {
@@ -1608,6 +1619,7 @@ export function createBuildings(scene,lots) {
     if(!buckets.has(key))buckets.set(key,[]);
     buckets.get(key).push(t);
   }
+  const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches;
   for(const group of buckets.values()) {
     const batch=new Batch();
     for(const t of group) {
@@ -1616,6 +1628,7 @@ export function createBuildings(scene,lots) {
     }
     const mesh=batch.mesh(mat,true);
     mesh.geometry.index.setUsage(THREE.DynamicDrawUsage);
+    if(isMobile&&!isDeck(group[0])&&!group[0].astoria&&group[0].nearby>=209)mesh.castShadow=false;
     for(const t of group)t.chunk=mesh;
     if(isDeck(group[0]))towerLOD(mesh,group[0]);
     if(group[0].astoria)astoriaLOD(mesh,group[0]);

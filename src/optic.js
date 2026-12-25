@@ -125,6 +125,11 @@ export function optics(renderer){
    main.dispose()
    main.samples=samples
   }
+  if(!u.bloomOn.value&&!u.contactOn.value&&!clouds&&w>0){
+   // Release large half-float buffers while using the direct-to-screen fast path.
+   main.setSize(1,1);glow.setSize(1,1);ping.setSize(1,1)
+   w=h=0
+  }
  }
  function pass(mat,target){
   quad.material=mat;renderer.setRenderTarget(target);renderer.render(full,eye)

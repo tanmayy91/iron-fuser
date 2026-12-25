@@ -2,14 +2,45 @@ import {padGuide32} from './gamepad32.js'
 const key='aegis.settings.32'
 const levels=['low','medium','high','ultra']
 const presetValues={
- low:   [80,0,0,0,0,false,false],
- medium:[100,1,0,1,0,false,true],
+ low:   [75,0,0,0,0,false,false],
+ medium:[90,1,0,1,0,false,true],
  high:  [100,2,2,1,1,true,true],
  ultra: [100,3,4,2,2,true,true]
 }
 const fields=['resolution','shadows','aa','reflections','clouds','occlusion','bloom']
 function defaults(preset){
  return {preset,...Object.fromEntries(fields.map((n,i)=>[n,presetValues[preset][i]]))}
+}
+const isCoarseDevice=()=>!!globalThis.matchMedia?.('(pointer:coarse)').matches
+let cachedTier=null
+export function detectMobileTier(){
+ if(cachedTier)return cachedTier
+ if(!isCoarseDevice())return cachedTier='desktop'
+ const mem=Number(globalThis.navigator?.deviceMemory||0)
+ const cores=Number(globalThis.navigator?.hardwareConcurrency||0)
+ let gpu=''
+ try{
+  const c=document.createElement('canvas')
+  const gl=c.getContext('webgl2',{powerPreference:'low-power'})||c.getContext('webgl',{powerPreference:'low-power'})
+  const ext=gl?.getExtension('WEBGL_debug_renderer_info')
+  if(gl&&ext)gpu=String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)||'')
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+ }catch{}
+ const lowGpu=/mali[- ]?(?:g3|g5|g68|t\d|400|450)|adreno(?:\(tm\))?[- ]?(?:[345]\d\d|61\d|702)|powervr|sgx|immortalis[- ]?g[35]|swiftshader|llvmpipe/i.test(gpu)
+ const highGpu=/apple gpu|adreno(?:\(tm\))?[- ]?(?:7[3-9]\d|8\d\d)|immortalis[- ]?g7|mali[- ]?g7(?:15|20)/i.test(gpu)
+ if(lowGpu||(mem>0&&mem<=4)||(cores>0&&cores<=6&&!highGpu))cachedTier='low'
+ else if(highGpu&&(mem===0||mem>=6))cachedTier='high'
+ else cachedTier='medium'
+ return cachedTier
+}
+const mobileDefaults=()=>{
+ const tier=detectMobileTier()
+ if(tier==='low')return defaults('low')
+ // Even mid/high phones skip live planar river reflections by default for stable FPS.
+ const v=defaults('medium')
+ v.reflections=0
+ if(tier==='medium'){v.bloom=false;v.resolution=90}
+ return v
 }
 const fresh=()=>({
  video:{...defaults('ultra'),adaptive:true,meter:false},
@@ -28,8 +59,8 @@ const selectOptions={
 }
 export function readOptions(){
  const s=fresh()
- const isCoarse=!!globalThis.matchMedia?.('(pointer:coarse)').matches
- if(isCoarse)Object.assign(s.video,defaults('medium'))
+ const isCoarse=isCoarseDevice()
+ if(isCoarse)Object.assign(s.video,mobileDefaults())
  try{
   const d=JSON.parse(localStorage.getItem(key))
   if(!d)return s
@@ -43,9 +74,9 @@ export function readOptions(){
     if(id==='deadzone'&&(v<.04||v>.35)||id==='sensitivity'&&(v<.3||v>2.5))continue
     s[group][id]=v
   }
-  const flag='ironfuser.mobilePerf.v2'
+  const flag='ironfuser.mobilePerf.v3'
   if(isCoarse&&!localStorage.getItem(flag)){
-    Object.assign(s.video,defaults('medium'))
+    Object.assign(s.video,mobileDefaults())
     s.video.adaptive=true
     localStorage.setItem(flag,'1')
     localStorage.setItem(key,JSON.stringify(s))

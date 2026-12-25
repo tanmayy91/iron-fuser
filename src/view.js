@@ -2,6 +2,7 @@ import * as T from 'three'
 import {optics} from './optic.js'
 import {seasonalLight} from './weather21.js'
 import {lightProbes} from './lighting.js'
+import {detectMobileTier} from './settings32.js'
 
 // Direct sun, sky tint and haze vary in play. Rebuild PMREM only when
 // the sky or the studio lamps change (test/bake-lighting.mjs). Both probes
@@ -33,6 +34,8 @@ async function decodeProbe([width,height,hdr,encoded]){
 const V=T.Vector3
 export async function makeView(canvas,video) {
   const isMobile=!!globalThis.matchMedia?.('(pointer:coarse)').matches
+  const mobileTier=detectMobileTier()
+  const isLowMobile=isMobile&&mobileTier!=='high'
   const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false})
   const lostBanner=document.getElementById('webglLost')
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(lostBanner)lostBanner.hidden=false})
@@ -79,7 +82,7 @@ export async function makeView(canvas,video) {
   const lightDir=new V(-.44,.96,.58).normalize()
   const sun=new T.DirectionalLight(0xffe3bd,3.65)
   sun.castShadow=true
-  const initShadow=isMobile?1024:3072
+  const initShadow=isMobile?(mobileTier==='low'?512:1024):3072
   sun.shadow.mapSize.set(initShadow,initShadow)
   Object.assign(sun.shadow.camera,{left:-96,right:96,top:96,bottom:-96,near:1,far:630})
   sun.shadow.camera.updateProjectionMatrix()
@@ -182,14 +185,14 @@ export async function makeView(canvas,video) {
     }`
   }))
   skybox.renderOrder=-100;scene.add(skybox)
-  const mirror=new T.PerspectiveCamera(),reflected=new T.WebGLRenderTarget(isMobile?256:512,isMobile?144:288)
+  const mirror=new T.PerspectiveCamera(),reflected=new T.WebGLRenderTarget(isMobile?96:512,isMobile?54:288)
   const reflection=new T.Matrix4(),refStrength={value:0}
   const water=new T.Mesh(new T.PlaneGeometry(6000,6000), new T.ShaderMaterial({
     uniforms:{...climate,floodFront:{value:0},t:{value:0},pilot:{value:new V()},wake:{value:new V()},sky:{value:sky},ref:{value:reflected.texture},transform:{value:reflection},amount:refStrength},vertexShader:`
     varying vec3 w;
     void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader:`
-    varying vec3 w;uniform vec3 pilot,wake;uniform float t,amount,dusk,floodFront;uniform sampler2D sky,ref;uniform mat4 transform;
+    varying vec3 w;uniform vec3 pilot,wake;uniform float t,amount,dusk,night,floodFront;uniform sampler2D sky,ref;uniform mat4 transform;
     ${horizon}
     float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
     float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);}
@@ -218,11 +221,18 @@ export async function makeView(canvas,video) {
       vec3 env=texture2D(sky,vec2(atan(d.x,-d.z)/6.2831853+.678,.5+max(.0,d.y)*.31)).rgb;
       env*=mix(vec3(1.),vec3(1.29,.53,.65),dusk);
       env=canopy(env,d,dusk);
-      vec4 clip=transform*vec4(w,1.);
-      vec2 uv=.5+.5*clip.xy/clip.w;
-      uv+=norm.xz*vec2(.15,.32)*smoothstep(0.,12.,dist);
-      vec2 edge=smoothstep(vec2(.0),vec2(.085),min(uv,1.-uv));
-      env=mix(env,texture2D(ref,uv).rgb,edge.x*edge.y*amount);
+      if(amount>.001){
+        vec4 clip=transform*vec4(w,1.);
+        vec2 uv=.5+.5*clip.xy/clip.w;
+        uv+=norm.xz*vec2(.15,.32)*smoothstep(0.,12.,dist);
+        vec2 edge=smoothstep(vec2(.0),vec2(.085),min(uv,1.-uv));
+        env=mix(env,texture2D(ref,uv).rgb,edge.x*edge.y*amount);
+      }else{
+        // Richer sky-only horizon bounce & subtle city shimmer when live planar mirror is off.
+        float sheen=smoothstep(.0,.55,1.-max(0.,d.y))*smoothstep(18.,240.,dist);
+        vec3 bounce=mix(vec3(.09,.24,.34),mix(vec3(.38,.19,.24),vec3(.08,.11,.21),night),max(dusk,night));
+        env=mix(env,bounce+env*.42,.38*sheen);
+      }
       vec3 c=mix(vec3(.018,.145,.205)*(n*.4+.74),env*vec3(.68,.92,1.),.12+.76*pow(1.-max(0.,dot(v,norm)),3.));
       c+=vec3(1.,.68,.36)*pow(clamp(dot(sunDir,d),0.,1.),260.)*3.6*(1.-storm);
       c+=vec3(.48,.90,.95)*fall*(wedge*.82+abs(radial)*.145)*(.35+n*.81);
@@ -245,8 +255,8 @@ export async function makeView(canvas,video) {
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
-    const cap=isMobile?1.75:2
-    const budget=isMobile?1550000:8294400
+    const cap=isMobile?(mobileTier==='high'?1.6:1.35):2
+    const budget=isMobile?(isLowMobile?921600:1250000):8294400
     renderer.setPixelRatio(Math.min(devicePixelRatio,cap,Math.sqrt(budget/(innerWidth*innerHeight)))*ratio*renderScale)
     renderer.setSize(innerWidth,innerHeight,false)
   }
@@ -260,7 +270,7 @@ export async function makeView(canvas,video) {
       renderer.shadowMap.needsUpdate=!!size
       lastShadow=-Infinity;dirty=true
     }
-    shadowInterval=isMobile?[1,.28,.18,.11][v.shadows]:[1,.16,.11,.079][v.shadows]
+    shadowInterval=isMobile?[1,.34,.22,.13][v.shadows]:[1,.16,.11,.079][v.shadows]
     reflections=v.reflections;stamp=-Infinity
     const rw=reflections===0?96:reflections===1?256:512
     const rh=reflections===0?54:reflections===1?144:288
@@ -345,12 +355,22 @@ export async function makeView(canvas,video) {
       if(!active())return
       fx.warmClouds(scene,camera)
       // KHR finishes program compilation, but VAOs and instance buffers
-      // are still lazy. Exercise the launch views offscreen, one per RAF.
+      // are still lazy. Pre-render key city vistas offscreen, one per RAF,
+      // to eliminate first-turn hitches across districts at 0 MB download cost.
       const probe=new T.PerspectiveCamera(83,1.78,.07,4200)
-      for(const [x,y,z,fall] of [[deck.x,deck.top+2,deck.spawnZ+3,0],[deck.x,deck.top+3,deck.exit,-12],[0,9,306,-4]]){
+      const vistas=[
+        [deck.x,deck.top+2,deck.spawnZ+3,deck.x,deck.top+2,deck.spawnZ-77],
+        [deck.x,deck.top+3,deck.exit,deck.x,deck.top-9,deck.exit-80],
+        [0,9,306,0,5,226],
+        [0,48,180,140,18,0],          // River & bridge skyline
+        [-170,42,-360,-185,18,-540],  // North avenue toward pier
+        [-166,36,-980,-192,14,-1130], // Northstar Pier vista
+        [240,56,-260,80,22,-420]      // East coast & Astoria corridor
+      ]
+      for(const [x,y,z,tx,ty,tz] of vistas){
         await next()
         if(!active())break
-        probe.position.set(x,y,z);probe.lookAt(x,y+fall,z-80)
+        probe.position.set(x,y,z);probe.lookAt(tx,ty,tz)
         const dest=renderer.getRenderTarget(),prior=reflected.viewport.clone(),skyPos=skybox.position.clone()
         try{
           if(z===deck.spawnZ+3&&sun.castShadow){

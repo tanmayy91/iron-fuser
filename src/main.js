@@ -99,7 +99,7 @@ async function launch(){
    by('lightMode').title='City light [N] · '+label+' · Cycles Auto → Sunset → Night → Day'
    by('lightMode').classList.toggle('evening',lighting===true||lighting==='night')
    by('lightMode').dataset.light=lighting==='night'?'night':modeVal?'sunset':'day'
-   cityEnhance.update(time,view.night,view.dusk)
+    cityEnhance.update(time,view.night,view.dusk,model.video.bloom)
    if(mode==='play')notify(label==='Auto'?(modeVal?'Sunset':'Daylight'):label,1.14)
    if(mode==='pause')view.render(time,pos,0,0,vel)
  }
@@ -1847,13 +1847,14 @@ async function launch(){
    drawMeter(raw)
    if(!stepping&&mode==='play'&&model.video.adaptive&&!document.hidden){
      since+=Math.min(.1,raw);frameCount++
-     const interval=isMobile?.9:1.6
+     const interval=isMobile?.85:1.6
      if(since>=interval){
        lastfps=frameCount/since
-       recovery=lastfps>=57?recovery+1:0
-       const floor=isMobile?.55:Math.min(1,50/model.video.resolution)
-       if(lastfps<49&&scale>floor)scale=Math.max(floor,scale-(lastfps<30?.18:.09))
-       else if(recovery>=3&&scale<1){scale=Math.min(1,scale+.05);recovery=0}
+       recovery=lastfps>=(isMobile?56:57)?recovery+1:0
+       const floor=isMobile?.5:Math.min(1,50/model.video.resolution)
+       const targetDrop=isMobile?46:49
+       if(lastfps<targetDrop&&scale>floor)scale=Math.max(floor,scale-(lastfps<28?.16:.08))
+       else if(recovery>=(isMobile?4:3)&&scale<1){scale=Math.min(1,scale+.05);recovery=0}
        view.scale(scale)
        frameCount=since=0
      }
@@ -1934,7 +1935,7 @@ async function launch(){
      stats.update(dt,flying,landed,port.carry)
      debris.update(dt,camera)
      sound.update(flying,vel.length(),boost,mode==='play',{spill:works30.flood.open?Math.max(0,1-Math.hypot(pos.x-858,pos.z+1116)/260):0,laser:rmb&&suit!==26&&actions.canFire,pulse:lmb&&!rmb&&actions.canFire,flame:actions.state.action==='flame',stride:hero.stridePhase,drift:aero.drift,dive:+diving,roll:aero.roll,turn,grounded:landed,suit,altitude:pos.y,action:actions.state.action,vertical:vel.y,charge:Math.max(deckLoad,Math.min(1,preload/.105)),cover:roofTone,glide:wingCarry,runway:launchAssist&&pressed('ShiftLeft','ShiftRight')&&pressed('KeyW')})
-     cityEnhance.update(time,view.night,view.dusk)
+     cityEnhance.update(time,view.night,view.dusk,model.video.bloom)
      view.render(time,pos,Math.min(1,vel.length()/110),turn,vel)
    }
    if(!stepping)requestAnimationFrame(frame)
