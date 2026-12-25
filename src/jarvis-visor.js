@@ -24,6 +24,35 @@ export function createJarvisVisor({camera,sound,notify}={}){
   let leftWingEl=null,rightWingEl=null,haloEl=null,haloTagEl=null
   const boxes=[]
 
+  let hullValEl=null,hullBarEl=null,arcValEl=null,arcBarEl=null,altValEl=null,suitEl=null
+  let speedValEl=null,machValEl=null,gValEl=null,flightValEl=null,threatValEl=null
+  let tMachEl=null,tGEl=null,tPitchEl=null,tTrackEl=null
+
+  function makeWingRow(label,valId,barColor){
+    const row=document.createElement('div')
+    row.className='vw-row'
+    const head=document.createElement('div')
+    head.className='vw-head'
+    const dt=document.createElement('span')
+    dt.className='vw-k'
+    dt.textContent=label
+    const val=document.createElement('b')
+    val.className='vw-v'
+    val.id=valId
+    head.append(dt,val)
+    row.append(head)
+    let bar=null
+    if(barColor){
+      const track=document.createElement('div')
+      track.className='vw-track'
+      bar=document.createElement('i')
+      bar.style.setProperty('--bar-c',barColor)
+      track.append(bar)
+      row.append(track)
+    }
+    return {row,val,bar}
+  }
+
   function mount(){
     if(root||typeof document==='undefined')return
     const host=document.getElementById('hud')||document.body
@@ -31,20 +60,54 @@ export function createJarvisVisor({camera,sound,notify}={}){
     root.id='visorHud'
     root.hidden=true
     root.innerHTML=`
-      <div class="visor-frame"></div>
-      <div class="visor-corners"><i></i><i></i><i></i><i></i></div>
+      <div class="visor-vignette" aria-hidden="true"></div>
+      <div class="visor-frame" aria-hidden="true">
+        <svg class="visor-arcs" viewBox="0 0 1000 560" preserveAspectRatio="none">
+          <path class="va-edge" d="M22,126 Q10,280 22,434"/>
+          <path class="va-edge" d="M978,126 Q990,280 978,434"/>
+          <path class="va-soft" d="M46,158 Q36,280 46,402"/>
+          <path class="va-soft" d="M954,158 Q964,280 954,402"/>
+          <path class="va-brow" d="M180,22 Q500,48 820,22"/>
+          <path class="va-chin" d="M260,544 Q500,522 740,544"/>
+          <line class="va-tick" x1="16" y1="280" x2="34" y2="280"/>
+          <line class="va-tick" x1="966" y1="280" x2="984" y2="280"/>
+          <line class="va-tick" x1="20" y1="210" x2="30" y2="210"/>
+          <line class="va-tick" x1="970" y1="210" x2="980" y2="210"/>
+          <line class="va-tick" x1="20" y1="350" x2="30" y2="350"/>
+          <line class="va-tick" x1="970" y1="350" x2="980" y2="350"/>
+        </svg>
+      </div>
+      <div class="visor-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="visor-top">
         <span class="visor-ai" id="visorPersona">J.A.R.V.I.S. // HELMET HUD</span>
         <span class="visor-compass" id="visorHeading">000° N</span>
         <span class="visor-sys" id="visorSystem">OPTICS NOMINAL</span>
       </div>
+      <div class="visor-telemetry" id="visorTelemetry">
+        <span><small>PTCH</small><b id="vtPitch">+0°</b></span>
+        <span><small>MACH</small><b id="vtMach">0.00</b></span>
+        <span><small>LOAD</small><b id="vtG">1.0G</b></span>
+        <span><small>TRK</small><b id="vtTrack">0</b></span>
+      </div>
       <div class="visor-wing visor-wing-l" id="visorWingL"></div>
       <div class="visor-wing visor-wing-r" id="visorWingR"></div>
-      <div class="visor-halo" id="visorHalo" hidden><span id="visorHaloTag"></span></div>
-      <div class="visor-ladder" id="visorLadder">
-        <i></i><i></i><i></i>
+      <div class="visor-halo" id="visorHalo" hidden>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="vh-ring" cx="60" cy="60" r="50" stroke-dasharray="48 16 12 16"/>
+          <circle class="vh-arc" cx="60" cy="60" r="42" stroke-dasharray="86 46 28 46"/>
+        </svg>
+        <span id="visorHaloTag"></span>
       </div>
-      <div class="visor-telemetry" id="visorTelemetry">MACH 0.00 · G 1.0 · THREATS 0</div>
+      <div class="visor-ladder" id="visorLadder" aria-hidden="true">
+        <svg viewBox="0 0 260 140">
+          <path d="M18,22 H84 V28 M176,22 H242 V28" class="vl-minor"/>
+          <path d="M44,46 H92 M168,46 H216" class="vl-minor"/>
+          <path d="M6,70 H96 L104,78 M254,70 H164 L156,78" class="vl-main"/>
+          <path d="M122,70 H138 M130,62 V78" class="vl-center"/>
+          <path d="M44,94 H92 M168,94 H216" class="vl-minor"/>
+          <path d="M18,118 H84 V112 M176,118 H242 V112" class="vl-minor"/>
+        </svg>
+      </div>
       <div class="visor-locks" id="visorLocks"></div>
     `
     host.prepend(root)
@@ -57,14 +120,49 @@ export function createJarvisVisor({camera,sound,notify}={}){
     haloTagEl=root.querySelector('#visorHaloTag')
     ladderEl=root.querySelector('#visorLadder')
     telemetryEl=root.querySelector('#visorTelemetry')
+    tPitchEl=root.querySelector('#vtPitch')
+    tMachEl=root.querySelector('#vtMach')
+    tGEl=root.querySelector('#vtG')
+    tTrackEl=root.querySelector('#vtTrack')
+
+    // Build structured Left Tactical Wing
+    suitEl=document.createElement('div')
+    suitEl.className='vw-title'
+    suitEl.textContent='ARMOR'
+    const hullRow=makeWingRow('HULL','vwHull','var(--vs-amber,#ffb84d)')
+    const arcRow=makeWingRow('ARC CORE','vwArc','var(--visor-tint)')
+    const altRow=makeWingRow('ALTITUDE','vwAlt',null)
+    hullValEl=hullRow.val; hullBarEl=hullRow.bar
+    arcValEl=arcRow.val; arcBarEl=arcRow.bar
+    altValEl=altRow.val
+    leftWingEl.append(suitEl,hullRow.row,arcRow.row,altRow.row)
+
+    // Build structured Right Tactical Wing
+    const rTitle=document.createElement('div')
+    rTitle.className='vw-title'
+    rTitle.textContent='FLIGHT'
+    const spdRow=makeWingRow('AIRSPEED','vwSpd',null)
+    const machRow=makeWingRow('MACH','vwMach',null)
+    const gRow=makeWingRow('G-LOAD','vwG',null)
+    const fltRow=makeWingRow('MODE','vwMode',null)
+    const thrRow=makeWingRow('SECTOR','vwSector',null)
+    speedValEl=spdRow.val; machValEl=machRow.val; gValEl=gRow.val
+    flightValEl=fltRow.val; threatValEl=thrRow.val
+    rightWingEl.append(rTitle,spdRow.row,machRow.row,gRow.row,fltRow.row,thrRow.row)
+
     const locks=root.querySelector('#visorLocks')
     for(let i=0;i<8;i++){
       const b=document.createElement('div')
       b.className='visor-lock'
       b.hidden=true
-      b.innerHTML='<b></b><small></small>'
+      const corners=document.createElement('span')
+      corners.className='vl-brackets'
+      corners.innerHTML='<i></i><i></i><i></i><i></i>'
+      const title=document.createElement('b')
+      const dist=document.createElement('small')
+      b.append(corners,title,dist)
       locks.append(b)
-      boxes.push({el:b,title:b.firstElementChild,dist:b.lastElementChild})
+      boxes.push({el:b,title,dist})
     }
   }
 
@@ -129,7 +227,7 @@ export function createJarvisVisor({camera,sound,notify}={}){
     const hdg=compassHeading(yaw).label
     if(headingEl.textContent!==hdg)headingEl.textContent=hdg
 
-    const sys=camo?'STEALTH CLOAK ACTIVE':drones?'RESCUE DRONES ORBITING':turret?'AUTO-GATLING TRACKING':kit?.highAltitude&&pos.y>120?'SUB-ORBITAL RECHARGE':flying?'THRUSTERS ONLINE':'OPTICS NOMINAL'
+    const sys=camo?'CLOAK ACTIVE':drones?'DRONES ORBITING':turret?'AUTO-TURRET LIVE':kit?.highAltitude&&pos.y>120?'SUB-ORBITAL':flying?'AIRBORNE':'OPTICS NOMINAL'
     if(systemEl.textContent!==sys)systemEl.textContent=sys
 
     const mach=(speed/343).toFixed(2)
@@ -137,15 +235,35 @@ export function createJarvisVisor({camera,sound,notify}={}){
     const gLoad=(1+Math.abs(accel)/9.81).toFixed(1)
     const pitchDeg=Math.round(pitch*180/Math.PI)
     const alt=Math.max(0,Math.round(pos?.y??0))
-    const telem=`PITCH ${pitchDeg>=0?'+'+pitchDeg:pitchDeg}°   ·   MACH ${mach}   ·   ${gLoad} G   ·   CONTACTS ${targets.length}`
-    if(telemetryEl.textContent!==telem)telemetryEl.textContent=telem
+    const pTxt=(pitchDeg>=0?'+':'')+pitchDeg+'°'
+    if(tPitchEl&&tPitchEl.textContent!==pTxt)tPitchEl.textContent=pTxt
+    if(tMachEl&&tMachEl.textContent!==mach)tMachEl.textContent=mach
+    const gTxt=gLoad+'G'
+    if(tGEl&&tGEl.textContent!==gTxt)tGEl.textContent=gTxt
+    const trkTxt=String(targets.length)
+    if(tTrackEl&&tTrackEl.textContent!==trkTxt)tTrackEl.textContent=trkTxt
 
-    if(viewMode==='third'){
+    if(viewMode==='third'&&suitEl){
       const suitTitle=(kit?.title||'AEGIS').toUpperCase()
-      const hpPct=Math.max(0,Math.round(hp))
-      const pwrPct=Math.max(0,Math.round(power*100))
-      const leftText=`${suitTitle}\nHULL INTEGRITY ${hpPct}%\nARC OUTPUT ${pwrPct}%\nALTITUDE ${alt} M`
-      if(leftWingEl.textContent!==leftText)leftWingEl.textContent=leftText
+      const hpPct=Math.max(0,Math.min(100,Math.round(hp)))
+      const pwrPct=Math.max(0,Math.min(100,Math.round(power*100)))
+      if(suitEl.textContent!==suitTitle)suitEl.textContent=suitTitle
+      const hpStr=hpPct+'%'
+      if(hullValEl.textContent!==hpStr)hullValEl.textContent=hpStr
+      hullBarEl.style.transform=`scaleX(${(hpPct/100).toFixed(3)})`
+      const pwrStr=pwrPct+'%'
+      if(arcValEl.textContent!==pwrStr)arcValEl.textContent=pwrStr
+      arcBarEl.style.transform=`scaleX(${(pwrPct/100).toFixed(3)})`
+      const altStr=alt+' M'
+      if(altValEl.textContent!==altStr)altValEl.textContent=altStr
+
+      const spdStr=kmh+' KM/H'
+      if(speedValEl.textContent!==spdStr)speedValEl.textContent=spdStr
+      if(machValEl.textContent!==mach)machValEl.textContent=mach
+      if(gValEl.textContent!==gTxt)gValEl.textContent=gTxt
+      const modeStr=flying?'FLIGHT':'GROUND'
+      if(flightValEl.textContent!==modeStr)flightValEl.textContent=modeStr
+
       let nearest=0
       if(pos&&targets.length){
         let best=Infinity
@@ -155,8 +273,8 @@ export function createJarvisVisor({camera,sound,notify}={}){
         }
         if(Number.isFinite(best))nearest=Math.round(best)
       }
-      const rightText=`AIRSPEED ${kmh} KM/H\nMACH ${mach} · ${gLoad} G\nFLIGHT ${flying?'AIRBORNE':'GROUNDED'}\n${targets.length?`NEAREST ${nearest} M`:'SECTOR CLEAR'}`
-      if(rightWingEl.textContent!==rightText)rightWingEl.textContent=rightText
+      const secStr=targets.length?`${nearest} M`:'CLEAR'
+      if(threatValEl.textContent!==secStr)threatValEl.textContent=secStr
     }
 
     const shiftY=T.MathUtils.clamp(pitch*110,-68,68)

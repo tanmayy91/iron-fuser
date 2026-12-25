@@ -17,6 +17,8 @@
   --vs-glass-strong:rgba(10,6,16,0.88);
   --vs-sunset:linear-gradient(108deg,#ffe29a 0%,#ffac4b 48%,#ff5e6c 100%);
   --vs-ease:cubic-bezier(.16,1,.3,1);
+  --vs-cut:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+  --vs-cut-sm:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));
   --vs-pad-x:clamp(20px,3.6vw,58px);
   --vs-pad-y:clamp(14px,2.8vh,34px);
 }
@@ -172,9 +174,14 @@ body:not([data-mode=boot]) #bootScreen{
 .lost-card h2{margin:0 0 10px;font:800 26px/1.05 Display,sans-serif;text-transform:uppercase}
 .lost-card p{margin:0 0 20px;font:500 14px/1.5 Type,sans-serif;color:var(--vs-muted)}
 #reloadApp{
-  margin:0 auto;padding:11px 28px;border-radius:4px;
-  background:var(--vs-sunset);color:#1a0c0a;font:800 15px/1 Display,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  margin:0 auto;padding:12px 32px;border:0;border-radius:0;clip-path:var(--vs-cut);
+  background:var(--vs-sunset);color:#170a09;
+  font:800 16px/1 Display,sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:italic;
+  box-shadow:0 8px 24px rgba(255,107,107,0.34);
+  transition:transform .14s var(--vs-ease),filter .16s;
 }
+#reloadApp:is(:hover,:focus-visible){filter:brightness(1.08);transform:translateY(-1px)}
+#reloadApp:active{transform:scale(.97)}
 
 /* ==========================================================================
    3. MENU ATMOSPHERE (Full-bleed 3D Hero Stage + Vice-Sunset Rim Wash)
@@ -222,27 +229,31 @@ body[data-mode=pause] #menu{
 }
 /* Clean slim top-right utility strip */
 #menu .tools{
-  display:flex;align-items:center;gap:2px;
-  padding:3px;border-radius:6px;
-  background:rgba(10,5,16,0.58);
-  border:1px solid var(--vs-line);
+  display:flex;align-items:center;gap:3px;
+  padding:4px;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(160deg,rgba(24,14,34,0.82),rgba(8,5,14,0.9));
+  border:1px solid rgba(255,235,220,0.16);
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.14),0 10px 26px rgba(0,0,0,0.42);
   backdrop-filter:blur(12px);
   pointer-events:auto;
 }
 .tool-sep{
-  width:1px;height:16px;background:rgba(255,244,236,0.14);margin:0 3px;flex-shrink:0;
+  width:1px;height:18px;background:rgba(255,244,236,0.16);margin:0 3px;flex-shrink:0;
 }
 #menu .tools button,#menu #full{
-  height:32px;min-width:32px;width:auto;padding:0 9px;gap:6px;
-  border-radius:4px;background:transparent;border:0;box-shadow:none;backdrop-filter:none;
-  color:rgba(255,244,236,0.78);
-  font:600 11px/1 Type,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  height:32px;min-width:32px;width:auto;padding:0 10px;gap:6px;
+  border-radius:2px;background:rgba(255,244,236,0.03);border:1px solid transparent;
+  box-shadow:none;backdrop-filter:none;
+  color:rgba(255,244,236,0.84);
+  font:700 11px/1 Display,Impact,sans-serif;letter-spacing:.1em;text-transform:uppercase;
   white-space:nowrap;flex-shrink:0;
+  transition:background .16s var(--vs-ease),border-color .16s,color .16s,transform .12s;
 }
 #menu .tools button svg,#menu #full svg{width:16px;height:16px;color:currentColor}
 #menu .tools button:is(:hover,:focus-visible){
-  background:rgba(255,244,236,0.12);color:#fff;transform:none;box-shadow:none;
+  background:rgba(255,172,75,0.16);border-color:rgba(255,184,77,0.48);color:#fff;transform:none;box-shadow:none;
 }
+#menu .tools button:active{transform:scale(.94)}
 #menu #settingsOpen span,#menu #pauseSettings span{display:none}
 #menu #settingsOpen,#menu #pauseSettings,#menu #sound{width:32px;padding:0}
 #menu #lightMode.evening svg{color:var(--vs-amber)}
@@ -252,17 +263,25 @@ body[data-mode=pause] #menu{
   width:32px;height:32px;display:grid;place-items:center;padding:0;min-height:0;background:none;border:0;
 }
 #menu #full{width:32px;height:32px;padding:0;display:grid;place-items:center}
-#menu #full .button-surface{border:0;box-shadow:none;background:transparent;border-radius:4px;position:static;inset:auto}
-#menu #full .button-icon{width:16px;height:16px;color:rgba(255,244,236,0.78)}
-#menu #full:is(:hover,:focus-visible) .button-surface{background:rgba(255,244,236,0.12);transform:none}
+#menu #full .button-surface{
+  border:1px solid transparent;box-shadow:none;background:rgba(255,244,236,0.03);
+  border-radius:2px;position:static;inset:auto;width:100%;height:100%;
+  transition:background .16s,border-color .16s,transform .12s;
+}
+#menu #full .button-surface::before{display:none}
+#menu #full .button-icon{width:16px;height:16px;color:rgba(255,244,236,0.84)}
+#menu #full:is(:hover,:focus-visible) .button-surface{
+  background:rgba(255,172,75,0.16);border-color:rgba(255,184,77,0.48);transform:none;
+}
+#menu #full:is(:hover,:focus-visible) .button-icon{color:#fff}
 
 /* ==========================================================================
-   5. LEFT EDITORIAL NAVIGATION RAIL (GTA VI Story Menu Style)
+   5. LEFT AAA TACTICAL BUTTON RAIL (Chamfered Plates + Mode Accent Rails)
    ========================================================================== */
 #menu .intro{
   position:absolute;left:var(--vs-pad-x);
   top:50%;transform:translateY(-50%);
-  width:clamp(210px,22vw,316px);
+  width:clamp(228px,23vw,324px);
   display:flex;flex-direction:column;align-items:stretch;
   z-index:4;pointer-events:auto;
 }
@@ -286,123 +305,200 @@ body[data-mode=pause] #menu{
   color:var(--vs-amber);
 }
 
-/* Single-Column Zero-Truncation Menu List */
+/* Stacked Chamfered AAA Game Buttons */
 #menu .intro .actions{
-  width:100%;display:flex;flex-direction:column;gap:2px;
+  width:100%;display:flex;flex-direction:column;gap:6px;
 }
 #menu .intro .actions button{
-  position:relative;
+  --btn-accent:#ffb84d;
+  position:relative;isolation:isolate;
   display:grid;
-  grid-template-columns:22px 1fr auto;
-  grid-template-rows:auto;
-  align-items:center;gap:0 12px;
-  width:100%;height:auto;min-height:clamp(34px,5.2vh,44px);
-  padding:clamp(6px,1vh,10px) 12px;
+  grid-template-columns:28px 1fr auto;
+  grid-template-rows:auto auto;
+  align-items:center;gap:1px 11px;
+  width:100%;height:auto;min-height:clamp(42px,6.1vh,54px);
+  padding:clamp(7px,1.1vh,10px) 13px clamp(7px,1.1vh,10px) 14px;
   text-align:left;justify-content:flex-start;
-  border-radius:4px;
-  background:transparent;
-  border:0;border-bottom:1px solid rgba(255,244,236,0.07);
-  box-shadow:none;backdrop-filter:none;
-  color:rgba(255,249,245,0.88);
-  font:700 clamp(15px,2.1vh,19px)/1 Display,Impact,sans-serif;
-  letter-spacing:.09em;text-transform:uppercase;
-  overflow:visible;
-  transition:background .16s var(--vs-ease),color .16s var(--vs-ease),padding-left .2s var(--vs-ease),border-color .16s;
+  border:0;border-radius:0;
+  clip-path:var(--vs-cut);
+  background:linear-gradient(110deg,rgba(30,19,42,0.86) 0%,rgba(12,8,20,0.92) 72%,rgba(8,5,14,0.96) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.16),inset 0 -1px 0 rgba(0,0,0,0.65),inset 0 0 0 1px rgba(255,235,220,0.11);
+  backdrop-filter:blur(10px);
+  color:#fff8f3;
+  font:800 clamp(15px,2vh,19px)/1 Display,Impact,sans-serif;
+  letter-spacing:.085em;text-transform:uppercase;
+  overflow:hidden;
+  transition:transform .16s var(--vs-ease),background .18s var(--vs-ease),box-shadow .18s var(--vs-ease),color .16s;
 }
-#menu .intro .actions button:before,#menu .intro .actions button:after{display:none}
-#menu .intro .actions button i{
-  grid-column:1;grid-row:1;
-  width:20px;height:20px;border:0;border-radius:0;background:none;box-shadow:none;
-  display:grid;place-items:center;color:var(--vs-muted);
-  transition:color .16s,transform .2s var(--vs-ease);
+/* Left glowing mode accent bar */
+#menu .intro .actions button::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3.5px;z-index:2;
+  background:var(--btn-accent);
+  box-shadow:0 0 12px color-mix(in srgb,var(--btn-accent) 72%,transparent);
+  transition:width .18s var(--vs-ease),filter .18s;
 }
-#menu .intro .actions button i svg{width:17px;height:17px}
+/* Diagonal metallic light sweep on hover */
+#menu .intro .actions button::after{
+  content:"";position:absolute;inset:-40% -20%;z-index:-1;pointer-events:none;
+  background:linear-gradient(108deg,transparent 36%,rgba(255,245,232,0.16) 50%,transparent 64%);
+  transform:translateX(-110%);
+  transition:transform .52s var(--vs-ease);
+}
+/* Recessed beveled icon socket (beats update33.css #invasion i!) */
+#menu .intro .actions button i,
+#menu .intro .actions #invasion i,
+#menu .intro .actions #patrol i,
+#menu .intro .actions #arena i,
+#menu .intro .actions #course i,
+#menu .intro .actions #pier i,
+#menu .intro .actions #meridian i,
+#menu .intro .actions #restart i,
+#menu .intro .actions #hangar i{
+  grid-column:1;grid-row:1 / span 2;align-self:center;
+  width:28px;height:28px;border-radius:0;clip-path:var(--vs-cut-sm);
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(255,255,255,0.08),rgba(0,0,0,0.5));
+  border:1px solid color-mix(in srgb,var(--btn-accent) 44%,rgba(255,255,255,0.12));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.1);
+  color:var(--btn-accent);
+  transition:background .18s,border-color .18s,transform .18s var(--vs-ease),color .16s;
+}
+#menu .intro .actions button i svg{width:16px;height:16px}
 #menu .intro .actions button .act-title,
 #menu .intro .actions button>span{
-  grid-column:2;grid-row:1;align-self:center;
+  grid-column:2;grid-row:1;align-self:end;
   white-space:nowrap;overflow:visible;text-overflow:clip;
+  text-shadow:0 1px 6px rgba(0,0,0,0.55);
 }
 #menu .intro .actions button small{
-  display:none; /* Pure uncluttered Rockstar typography on the list */
+  display:block;grid-column:2;grid-row:2;align-self:start;
+  font:600 9.5px/1.15 Type,Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase;
+  color:rgba(245,232,226,0.58);
+  transition:color .16s;
 }
 #menu .intro .actions button .act-chev{
-  display:block;grid-column:3;grid-row:1;
-  width:14px;height:14px;color:var(--vs-amber);
-  opacity:0;transform:translateX(-6px);
+  display:block;grid-column:3;grid-row:1 / span 2;align-self:center;
+  width:15px;height:15px;color:var(--btn-accent);
+  opacity:.5;transform:translateX(-2px);
   transition:opacity .18s var(--vs-ease),transform .18s var(--vs-ease);
 }
+/* Hover / Focus / Active states */
 #menu .intro .actions button:is(:hover,:focus-visible){
-  background:linear-gradient(90deg,rgba(255,172,75,0.18),rgba(255,94,108,0.06) 72%,transparent);
-  border-bottom-color:rgba(255,184,77,0.45);
-  color:#fff;padding-left:16px;transform:none;box-shadow:none;
+  background:linear-gradient(108deg,color-mix(in srgb,var(--btn-accent) 26%,rgba(22,12,32,0.92)) 0%,rgba(16,10,24,0.94) 68%,rgba(10,6,16,0.96) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,250,242,0.3),inset 0 0 0 1px color-mix(in srgb,var(--btn-accent) 56%,rgba(255,255,255,0.2)),0 8px 22px rgba(0,0,0,0.45);
+  color:#fff;transform:translateX(4px);
 }
-#menu .intro .actions button:is(:hover,:focus-visible) i{color:var(--vs-amber)}
-#menu .intro .actions button:is(:hover,:focus-visible) .act-chev{opacity:1;transform:translateX(0)}
+#menu .intro .actions button:is(:hover,:focus-visible)::before{width:5px;filter:brightness(1.18)}
+#menu .intro .actions button:is(:hover,:focus-visible)::after{transform:translateX(110%)}
+#menu .intro .actions button:is(:hover,:focus-visible) i{
+  background:color-mix(in srgb,var(--btn-accent) 24%,rgba(8,5,14,0.9));
+  border-color:var(--btn-accent);transform:scale(1.06);
+}
+#menu .intro .actions button:is(:hover,:focus-visible) small{color:rgba(255,244,236,0.82)}
+#menu .intro .actions button:is(:hover,:focus-visible) .act-chev{opacity:1;transform:translateX(2px)}
+#menu .intro .actions button:active{transform:translateX(2px) scale(.985);transition-duration:70ms}
 
-/* Accent hover tints per mode */
-#menu .intro .actions #patrol:is(:hover,:focus-visible) i{color:#ff8a80}
-#menu .intro .actions #arena:is(:hover,:focus-visible) i{color:#ffab5c}
-#menu .intro .actions #invasion:is(:hover,:focus-visible) i{color:#d8b4fe}
-#menu .intro .actions #course:is(:hover,:focus-visible) i{color:#7ef2c4}
-#menu .intro .actions #pier:is(:hover,:focus-visible) i{color:#ffe08a}
-#menu .intro .actions #meridian:is(:hover,:focus-visible) i{color:#7de8ff}
+/* Individual Game Mode Accent Colors */
+#menu .intro .actions #patrol{--btn-accent:#ff6470}
+#menu .intro .actions #arena{--btn-accent:#ff9f43}
+#menu .intro .actions #invasion{--btn-accent:#c084fc}
+#menu .intro .actions #course{--btn-accent:#34f5b5}
+#menu .intro .actions #pier{--btn-accent:#ffd166}
+#menu .intro .actions #meridian{--btn-accent:#5de2ff}
+#menu .intro .actions #restart{--btn-accent:#fb7185}
+#menu .intro .actions #hangar{--btn-accent:#cbd5e1}
 
-/* Dominant Primary CTA: FREE FLIGHT / RESUME */
+/* Dominant Hero CTA: FREE FLIGHT / RESUME */
 #menu .intro .actions #start{
-  grid-template-columns:28px 1fr 18px;
-  min-height:clamp(42px,6.4vh,54px);
-  padding:0 16px;margin-bottom:8px;
-  border:0;border-radius:4px;
-  background:var(--vs-sunset);
-  color:#170a09;
-  font:800 clamp(18px,2.6vh,23px)/1 Display,Impact,sans-serif;
-  letter-spacing:.1em;font-style:italic;
-  box-shadow:0 10px 30px rgba(255,107,107,0.3),inset 0 1px 0 rgba(255,255,255,0.5);
+  --btn-accent:#170a09;
+  grid-template-columns:34px 1fr 18px;
+  min-height:clamp(50px,7.4vh,64px);
+  padding:8px 15px 8px 14px;margin-bottom:4px;
+  border:0;clip-path:var(--vs-cut);
+  background:linear-gradient(108deg,#ffea9f 0%,#ffad47 45%,#ff5266 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,0.68),inset 0 -3px 0 rgba(112,24,18,0.42),0 12px 30px rgba(255,94,108,0.34);
+  color:#180908;
+  font:800 clamp(19px,2.7vh,25px)/1 Display,Impact,sans-serif;
+  letter-spacing:.09em;font-style:italic;
+  filter:drop-shadow(0 10px 22px rgba(255,90,104,0.32));
 }
-#menu .intro .actions #start i{color:#1a0b08;width:22px;height:22px}
-#menu .intro .actions #start i svg{width:20px;height:20px}
-#menu .intro .actions #start .act-chev{opacity:1;transform:none;color:#1a0b08;width:16px;height:16px}
+#menu .intro .actions #start::before{
+  width:5px;background:#fff4d0;box-shadow:0 0 14px rgba(255,255,255,0.65);
+}
+#menu .intro .actions #start::after{
+  background:linear-gradient(108deg,transparent 34%,rgba(255,255,255,0.42) 50%,transparent 66%);
+}
+#menu .intro .actions #start i{
+  width:32px;height:32px;
+  background:linear-gradient(145deg,#2a1414,#120708);
+  border:1px solid rgba(255,232,180,0.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 2px 8px rgba(0,0,0,0.35);
+  color:#ffd982;
+}
+#menu .intro .actions #start i svg{width:19px;height:19px}
+#menu .intro .actions #start .act-title{text-shadow:0 1px 0 rgba(255,255,255,0.35)}
+#menu .intro .actions #start small{color:rgba(36,12,8,0.74);font-weight:700;font-style:normal}
+#menu .intro .actions #start .act-chev{opacity:1;color:#180908;width:17px;height:17px;transform:none}
 #menu .intro .actions #start:is(:hover,:focus-visible){
-  padding-left:20px;
-  background:linear-gradient(108deg,#ffecad 0%,#ffbd59 46%,#ff717d 100%);
-  box-shadow:0 14px 36px rgba(255,120,90,0.46),inset 0 1px 0 rgba(255,255,255,0.75);
+  background:linear-gradient(108deg,#fff2bd 0%,#ffc15c 46%,#ff6a78 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,0.85),inset 0 -3px 0 rgba(112,24,18,0.35);
+  filter:drop-shadow(0 12px 28px rgba(255,107,107,0.48));
+  color:#120605;transform:translateX(4px) scale(1.01);
 }
+#menu .intro .actions #start:is(:hover,:focus-visible) i{
+  background:#1c0c0b;border-color:#fff0bc;color:#fff0bc;transform:scale(1.06);
+}
+#menu .intro .actions #start:is(:hover,:focus-visible) small{color:rgba(24,8,6,0.88)}
+#menu .intro .actions #start:active{transform:translateX(2px) scale(.985)}
 
-/* Hangar & Roster Inline Triggers */
+/* Hangar & Roster Chamfered Action Row */
 .hangar-row{
   display:flex;align-items:center;gap:6px;
-  margin-top:10px;width:100%;
+  margin-top:8px;width:100%;
 }
 #menu #hangarSwitch{flex:1;min-width:0;width:auto;margin:0;pointer-events:auto}
 #menu #hangarSwitch #gallery{
-  width:100%;height:36px;padding:0;
-  font:700 13px/1 Display,Impact,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  width:100%;height:38px;padding:0;border-radius:0;
+  font:800 13px/1 Display,Impact,sans-serif;letter-spacing:.09em;text-transform:uppercase;
 }
 #menu #gallery .button-surface{
-  border-radius:4px;border:1px solid var(--vs-line-strong);
-  background:rgba(12,7,18,0.62);box-shadow:none;backdrop-filter:blur(10px);
+  border-radius:0;clip-path:var(--vs-cut-sm);border:0;
+  background:linear-gradient(135deg,rgba(32,20,44,0.86),rgba(12,8,20,0.92));
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.18),inset 0 0 0 1px rgba(255,196,120,0.34);
+  backdrop-filter:blur(10px);
   padding:0 12px;gap:8px;
+  transition:background .16s,box-shadow .16s,transform .14s;
 }
+#menu #gallery .button-surface::before{display:none}
 #menu #gallery:is(:hover,:focus-visible) .button-surface{
-  border-color:var(--vs-amber);background:rgba(255,172,75,0.14);transform:none;
+  background:linear-gradient(135deg,rgba(255,172,75,0.28),rgba(28,16,38,0.94));
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.34),inset 0 0 0 1px var(--vs-amber);
+  transform:translateY(-1px);
 }
+#menu #gallery:active .button-surface{transform:scale(.97)}
 #menu #gallery .button-icon{width:15px;height:15px;color:var(--vs-amber)}
 #menu #gallery kbd{
-  margin-left:auto;padding:2px 5px;border-radius:3px;
-  font:600 10px/1 Type,sans-serif;color:rgba(255,244,236,0.72);
-  background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);box-shadow:none;
+  margin-left:auto;padding:2px 6px;border-radius:2px;
+  font:700 10px/1 Display,sans-serif;color:#170a09;
+  background:rgba(255,196,120,0.9);border:0;box-shadow:none;
 }
 #rosterToggle{
-  height:36px;padding:0 12px;gap:6px;flex-shrink:0;
-  border-radius:4px;border:1px solid var(--vs-line);
-  background:rgba(12,7,18,0.58);backdrop-filter:blur(10px);
-  font:700 12px/1 Display,Impact,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  height:38px;padding:0 12px;gap:6px;flex-shrink:0;
+  border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(135deg,rgba(32,20,44,0.86),rgba(12,8,20,0.92));
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.18),inset 0 0 0 1px rgba(255,235,220,0.18);
+  backdrop-filter:blur(10px);
+  font:800 12px/1 Display,Impact,sans-serif;letter-spacing:.09em;text-transform:uppercase;
   color:var(--vs-ink);white-space:nowrap;
+  transition:background .16s,box-shadow .16s,transform .14s,color .16s;
 }
-#rosterToggle svg{width:15px;height:15px;color:var(--vs-muted)}
+#rosterToggle svg{width:15px;height:15px;color:var(--vs-amber)}
 #rosterToggle:is(:hover,:focus-visible),#rosterToggle[aria-expanded=true]{
-  border-color:var(--vs-amber);color:#fff;background:rgba(255,172,75,0.14);
+  color:#fff;transform:translateY(-1px);
+  background:linear-gradient(135deg,rgba(255,172,75,0.28),rgba(28,16,38,0.94));
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.34),inset 0 0 0 1px var(--vs-amber);
 }
+#rosterToggle:active{transform:scale(.97)}
 
 /* Overview mode repositions Back-to-Menu cleanly to top-left */
 body[data-mode=home].overview #menu .intro{
@@ -410,7 +506,7 @@ body[data-mode=home].overview #menu .intro{
   transform:none;width:auto;height:auto;z-index:7;
 }
 body[data-mode=home].overview #menu .hangar-row{margin:0}
-body[data-mode=home].overview #menu #hangarSwitch #gallery{height:38px;min-width:156px}
+body[data-mode=home].overview #menu #hangarSwitch #gallery{height:38px;min-width:162px}
 body[data-mode=home].overview #menu #rosterToggle{height:38px}
 
 /* ==========================================================================
@@ -424,24 +520,27 @@ body[data-mode=home] #menu .picker{
   left:auto;right:var(--vs-pad-x);bottom:var(--vs-pad-y);
   transform:none;
   display:flex;align-items:center;gap:12px;
-  padding:8px 10px;border-radius:6px;
-  background:rgba(10,5,16,0.64);
-  border:1px solid var(--vs-line);
+  padding:8px 10px;border:0;border-radius:0;clip-path:var(--vs-cut);
+  background:linear-gradient(150deg,rgba(26,15,36,0.88),rgba(10,6,16,0.94));
+  box-shadow:inset 0 2px 0 rgba(255,176,77,0.7),inset 0 0 0 1px rgba(255,235,220,0.14),0 14px 36px rgba(0,0,0,0.52);
   backdrop-filter:blur(12px);
-  filter:none;box-shadow:0 12px 34px rgba(0,0,0,0.42);
+  filter:none;
   pointer-events:auto;z-index:5;
 }
 body[data-mode=home].overview #menu .picker{
   left:50%;right:auto;transform:translateX(-50%);bottom:var(--vs-pad-y);
 }
 #menu .picker button{
-  display:flex;width:34px;height:34px;border-radius:4px;
-  background:rgba(255,244,236,0.06);border:1px solid var(--vs-line);
-  box-shadow:none;color:var(--vs-ink);flex-shrink:0;
+  display:flex;width:36px;height:36px;border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(145deg,rgba(255,244,236,0.11),rgba(255,244,236,0.03));
+  box-shadow:inset 0 0 0 1px rgba(255,235,220,0.22);
+  color:var(--vs-ink);flex-shrink:0;
+  transition:background .16s,box-shadow .16s,color .16s,transform .12s;
 }
 #menu .picker button:is(:hover,:focus-visible){
-  background:rgba(255,172,75,0.18);border-color:var(--vs-amber);color:#fff;transform:none;box-shadow:none;
+  background:var(--vs-sunset);box-shadow:none;color:#170a09;transform:scale(1.05);
 }
+#menu .picker button:active{transform:scale(.94)}
 #menu .picker button svg{width:15px;height:15px}
 .picker-info{
   min-width:clamp(124px,13vw,196px);text-align:center;
@@ -509,32 +608,41 @@ body.overview .orbit-hint,body:not([data-mode=home]) .orbit-hint{display:none}
 }
 body.overview #menu .foot{right:var(--vs-pad-x);justify-content:space-between}
 #menu .foot button{
-  pointer-events:auto;height:36px;padding:0 11px;gap:7px;
-  border-radius:4px;
-  background:rgba(10,5,16,0.58);border:1px solid var(--vs-line);
-  backdrop-filter:blur(10px);box-shadow:none;
-  color:rgba(255,244,236,0.85);
-  font:600 11px/1 Type,Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  pointer-events:auto;height:36px;padding:0 12px;gap:7px;
+  border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(155deg,rgba(26,16,36,0.84),rgba(10,6,16,0.92));
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.16),inset 0 0 0 1px rgba(255,235,220,0.16);
+  backdrop-filter:blur(10px);
+  color:rgba(255,244,236,0.9);
+  font:700 11.5px/1 Display,Impact,sans-serif;letter-spacing:.09em;text-transform:uppercase;
   white-space:nowrap;
+  transition:background .16s,box-shadow .16s,color .16s,transform .12s;
 }
 #menu .foot button:is(:hover,:focus-visible){
-  background:rgba(255,172,75,0.16);border-color:var(--vs-amber);color:#fff;transform:none;text-shadow:none;
+  background:linear-gradient(135deg,rgba(255,172,75,0.28),rgba(28,16,38,0.94));
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.34),inset 0 0 0 1px var(--vs-amber);
+  color:#fff;transform:translateY(-1px);text-shadow:none;
 }
-#menu #help{height:36px;padding:0 11px;gap:7px;background:rgba(10,5,16,0.58);border:1px solid var(--vs-line)}
+#menu .foot button:active{transform:scale(.96)}
+#menu #help{
+  height:36px;padding:0 12px;gap:8px;border:0;
+  background:linear-gradient(155deg,rgba(26,16,36,0.84),rgba(10,6,16,0.92));
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.16),inset 0 0 0 1px rgba(255,184,77,0.32);
+}
 #menu #help kbd{
-  padding:2px 6px;border-radius:3px;background:var(--vs-sunset);border:0;
-  color:#1a0c0a;font:800 10px/1 Display,sans-serif;box-shadow:none;
+  padding:2px 6px;border-radius:2px;background:var(--vs-sunset);border:0;
+  color:#170a09;font:800 10.5px/1 Display,sans-serif;box-shadow:none;
 }
 #menu .inspectTools{display:flex;gap:6px}
 #menu .inspectTools svg{width:15px;height:15px;color:var(--vs-amber)}
 body.overview #menu #equipArmor{
-  height:38px;padding:0 18px;border-radius:4px;border:0;
+  height:40px;padding:0 22px;border:0;border-radius:0;clip-path:var(--vs-cut);
   background:var(--vs-sunset);color:#170a09;
   font:800 16px/1 Display,Impact,sans-serif;letter-spacing:.09em;font-style:italic;
-  box-shadow:0 8px 24px rgba(255,107,107,0.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),0 8px 24px rgba(255,107,107,0.38);
 }
 body.overview #menu #equipArmor kbd{
-  padding:2px 5px;border-radius:3px;background:rgba(23,10,9,0.14);border:1px solid rgba(23,10,9,0.28);color:#170a09;box-shadow:none;
+  padding:2px 5px;border-radius:2px;background:rgba(23,10,9,0.16);border:1px solid rgba(23,10,9,0.3);color:#170a09;box-shadow:none;
 }
 
 /* ==========================================================================
@@ -589,9 +697,14 @@ body.overview #menu #equipArmor kbd{
 #ko p{margin:12px 0 24px;color:var(--vs-muted);font:500 14px/1.4 Type,sans-serif}
 #ko .actions{margin:0 auto;width:230px}
 #ko #retry{
-  width:100%;height:48px;border-radius:4px;background:var(--vs-sunset);color:#170a09;
-  font:800 17px/1 Display,sans-serif;letter-spacing:.08em;font-style:italic;
+  width:100%;height:50px;border:0;border-radius:0;clip-path:var(--vs-cut);
+  background:var(--vs-sunset);color:#170a09;
+  font:800 18px/1 Display,sans-serif;letter-spacing:.09em;font-style:italic;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,0.6),0 10px 28px rgba(255,107,107,0.36);
+  transition:transform .14s var(--vs-ease),filter .16s;
 }
+#ko #retry:is(:hover,:focus-visible){filter:brightness(1.08);transform:translateY(-1px)}
+#ko #retry:active{transform:scale(.97)}
 .sheet,#statistics,.s-shell{
   border-radius:10px;
   background:linear-gradient(155deg,rgba(18,10,26,0.96),rgba(7,4,12,0.98));
@@ -614,36 +727,54 @@ body.overview #menu #equipArmor kbd{
 
   #menu .intro{
     top:44px;bottom:46px;left:16px;transform:none;
-    width:clamp(184px,26vw,228px);justify-content:center;
+    width:clamp(188px,26vw,232px);justify-content:center;
   }
   #menu h1{display:none}
-  .pause-heading{margin:0 0 10px}
+  .pause-heading{margin:0 0 8px}
   #menu h2{font-size:clamp(28px,8.5vh,38px);line-height:.95}
   #pauseSuit{margin:4px 0 0;font-size:10px}
-  #menu .intro .actions{gap:2px}
+  #menu .intro .actions{gap:4px}
   #menu .intro .actions button{
-    height:auto;min-height:30px;padding:5px 9px;gap:0 9px;
+    height:auto;min-height:31px;padding:4px 10px 4px 11px;gap:0 9px;
     font-size:13.5px;letter-spacing:.08em;
-    grid-template-columns:18px 1fr;
+    grid-template-columns:22px 1fr;grid-template-rows:auto;
+    clip-path:var(--vs-cut-sm);
   }
-  #menu .intro .actions button i{width:16px;height:16px}
-  #menu .intro .actions button i svg{width:14px;height:14px}
+  #menu .intro .actions button small{display:none}
+  #menu .intro .actions button i,
+  #menu .intro .actions #invasion i,
+  #menu .intro .actions #patrol i,
+  #menu .intro .actions #arena i,
+  #menu .intro .actions #course i,
+  #menu .intro .actions #pier i,
+  #menu .intro .actions #meridian i,
+  #menu .intro .actions #restart i,
+  #menu .intro .actions #hangar i{
+    grid-row:1;width:22px;height:22px;
+  }
+  #menu .intro .actions button i svg{width:13px;height:13px}
+  #menu .intro .actions button .act-title,
+  #menu .intro .actions button>span{align-self:center}
   #menu .intro .actions button .act-chev{display:none}
   #menu .intro .actions #start{
-    min-height:36px;padding:0 11px;margin-bottom:5px;
-    font-size:15px;grid-template-columns:20px 1fr 14px;
+    min-height:38px;padding:0 12px;margin-bottom:3px;
+    font-size:15.5px;grid-template-columns:25px 1fr 14px;
+    clip-path:var(--vs-cut);
   }
-  #menu .intro .actions #start .act-chev{display:block;width:13px;height:13px}
+  #menu .intro .actions #start i{grid-row:1;width:24px;height:24px}
+  #menu .intro .actions #start i svg{width:15px;height:15px}
+  #menu .intro .actions #start .act-chev{display:block;grid-row:1;width:13px;height:13px}
   .hangar-row{margin-top:6px;gap:5px}
-  #menu #hangarSwitch #gallery{height:30px;font-size:12px}
+  #menu #hangarSwitch #gallery{height:31px;font-size:12px}
   #menu #gallery kbd{display:none}
-  #rosterToggle{height:30px;padding:0 9px;font-size:11px}
+  #rosterToggle{height:31px;padding:0 10px;font-size:11px}
 
   /* Compact right-edge suit picker so NOTHING touches the Iron Man suit */
   body[data-mode=home] #menu .picker{
     left:auto;right:16px;bottom:10px;padding:5px 7px;gap:7px;transform:none;
+    clip-path:var(--vs-cut-sm);
   }
-  #menu .picker button{width:28px;height:28px}
+  #menu .picker button{width:29px;height:29px}
   #menu .picker button svg{width:13px;height:13px}
   .picker-info{min-width:108px}
   #menu .picker strong{font-size:17px;margin-top:2px}
@@ -683,10 +814,13 @@ body.overview #menu #equipArmor kbd{
   #menu .intro .actions #start{grid-column:1 / -1;margin-bottom:2px}
   #menu .intro .actions #pier{grid-column:1 / -1}
   #menu .intro .actions button{
-    height:auto;min-height:38px;padding:6px 10px;gap:0 8px;
-    grid-template-columns:18px 1fr;
-    font-size:14px;border:1px solid var(--vs-line);background:rgba(10,5,16,0.74);
+    height:auto;min-height:39px;padding:6px 10px 6px 11px;gap:0 8px;
+    grid-template-columns:22px 1fr;grid-template-rows:auto;
+    font-size:13.5px;border:0;clip-path:var(--vs-cut-sm);
   }
+  #menu .intro .actions button small{display:none}
+  #menu .intro .actions button i{grid-row:1;width:22px;height:22px}
+  #menu .intro .actions button .act-title{align-self:center}
   #menu .intro .actions button .act-chev{display:none}
   .hangar-row{margin-top:6px;gap:6px}
   #menu #hangarSwitch{position:static;width:auto;flex:1}
@@ -716,26 +850,29 @@ body.touch33 #menu .picker,
 body.touch33 #menu .foot button,
 body.touch33 #menu #gallery .button-surface,
 body.touch33 #rosterToggle{
-  background:rgba(10,5,16,0.84);
+  background:linear-gradient(150deg,rgba(26,15,36,0.94),rgba(10,6,16,0.96));
 }
 body.touch33 #menu .intro .actions #start{
-  background:var(--vs-sunset);
+  background:linear-gradient(108deg,#ffea9f 0%,#ffad47 45%,#ff5266 100%);
 }
 body.touch33[data-mode=home] #menu .brand{display:flex}
-body.touch33:not(.overview) #menu .intro .actions{gap:2px}
+body.touch33:not(.overview) #menu .intro .actions{gap:4px}
 body.touch33:not(.overview) #menu .intro .actions button{
-  height:auto;transform:none;grid-template-columns:18px 1fr;gap:0 9px;padding:5px 9px;font-size:13.5px;
+  height:auto;transform:none;grid-template-columns:22px 1fr;gap:0 9px;padding:4px 10px 4px 11px;font-size:13.5px;
 }
+body.touch33:not(.overview) #menu .intro .actions button small{display:none}
+body.touch33:not(.overview) #menu .intro .actions button .act-title,
+body.touch33:not(.overview) #menu .intro .actions button>span{align-self:center}
 body.touch33:not(.overview) #menu .intro .actions #start{
-  grid-template-columns:20px 1fr 14px;padding:0 11px;font-size:15px;
+  grid-template-columns:25px 1fr 14px;padding:0 12px;font-size:15.5px;
 }
 body.touch33:not(.overview) #menu .intro #hangarSwitch{position:static;margin:0;width:auto;flex:1}
-body.touch33:not(.overview) #menu .intro #hangarSwitch #gallery{height:30px;font-size:12px}
+body.touch33:not(.overview) #menu .intro #hangarSwitch #gallery{height:31px;font-size:12px}
 
 /* Higher-specificity touch33.css overrides scoped by orientation & height */
 @media(min-aspect-ratio:11/10) and (max-height:540px){
   body.touch33:not(.overview) #menu .intro{
-    inset:44px auto 46px 16px;transform:none;width:clamp(184px,26vw,228px);
+    inset:44px auto 46px 16px;transform:none;width:clamp(188px,26vw,232px);
     display:flex;flex-direction:column;justify-content:center;
   }
   body.touch33:not(.overview) #menu .intro h1{display:none}
@@ -755,19 +892,25 @@ body.touch33:not(.overview) #menu .intro #hangarSwitch #gallery{height:30px;font
   body.touch33:not(.overview) #menu #full{width:30px;height:30px;min-width:30px;padding:0}
   body.touch33:not(.overview) #menu .tools button svg,
   body.touch33:not(.overview) #menu #full svg{width:16px;height:16px}
-  body.touch33:not(.overview) #menu .picker button{width:28px;height:28px}
+  body.touch33:not(.overview) #menu .picker button{width:29px;height:29px}
   body.touch33:not(.overview) #menu #help{height:30px;padding:0 9px;font-size:10px}
   body.touch33:not(.overview) #menu .inspectTools button{width:30px;height:30px;padding:0}
 }
 @media(min-aspect-ratio:11/10) and (min-height:541px){
   body.touch33:not(.overview) #menu .intro{
     left:var(--vs-pad-x);top:50%;bottom:auto;transform:translateY(-50%);
-    width:clamp(220px,24vw,300px);display:flex;flex-direction:column;justify-content:center;
+    width:clamp(228px,24vw,312px);display:flex;flex-direction:column;justify-content:center;
   }
   body.touch33:not(.overview) #menu .intro .actions button{
-    min-height:clamp(36px,5.2vh,44px);padding:8px 12px;font-size:clamp(15px,2vh,18px);
+    min-height:clamp(42px,5.8vh,52px);padding:8px 13px 8px 14px;font-size:clamp(15px,2vh,18px);
+    grid-template-columns:28px 1fr auto;grid-template-rows:auto auto;
   }
-  body.touch33:not(.overview) #menu .intro #hangarSwitch #gallery{height:36px;font-size:13px}
+  body.touch33:not(.overview) #menu .intro .actions button small{display:block}
+  body.touch33:not(.overview) #menu .intro .actions button .act-title{align-self:end}
+  body.touch33:not(.overview) #menu .intro .actions #start{
+    grid-template-columns:34px 1fr 18px;min-height:clamp(50px,7vh,62px);font-size:clamp(19px,2.5vh,24px);
+  }
+  body.touch33:not(.overview) #menu .intro #hangarSwitch #gallery{height:38px;font-size:13px}
   body.touch33:not(.overview) #menu .foot{
     left:var(--vs-pad-x);right:auto;bottom:var(--vs-pad-y);justify-content:flex-start;
   }
@@ -789,13 +932,13 @@ body.touch33:not(.overview) #menu .intro #hangarSwitch #gallery{height:30px;font
   }
   body.touch33:not(.overview) #menu .intro>*{pointer-events:auto}
   body.touch33:not(.overview) #menu .intro .actions{
-    position:static;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;
+    position:static;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%;
   }
-  body.touch33:not(.overview) #menu .intro .actions #start{grid-column:1 / -1;min-height:42px}
+  body.touch33:not(.overview) #menu .intro .actions #start{grid-column:1 / -1;min-height:44px}
   body.touch33:not(.overview) #menu .intro .actions #pier{grid-column:1 / -1}
   body.touch33:not(.overview) #menu .intro .actions button{
-    min-height:38px;padding:6px 10px;font-size:14px;
-    border:1px solid var(--vs-line);background:rgba(10,5,16,0.78);
+    min-height:39px;padding:6px 10px 6px 11px;font-size:13.5px;
+    border:0;clip-path:var(--vs-cut-sm);
   }
   body.touch33[data-mode=pause]:not(.overview) #menu .intro{
     top:50%;bottom:auto;transform:translateY(-50%);
@@ -809,7 +952,410 @@ body.touch33:not(.overview) #menu .intro #hangarSwitch #gallery{height:30px;font
   }
 }
 
+/* ==========================================================================
+   11. IN-FLIGHT TACTICAL HUD (Obsidian + Vice-Sunset + Electric Arc Cyan)
+   ========================================================================== */
+#hud{
+  text-shadow:0 2px 10px rgba(0,0,0,0.72);
+  font-variant-numeric:tabular-nums;
+}
+#hud svg{filter:drop-shadow(0 1px 4px rgba(0,0,0,0.6))}
+
+/* Top-Left Active Armor Badge */
+#hud .suitinfo{
+  top:max(2.8vh,16px);left:max(2.8vw,18px);
+  gap:10px;padding:7px 14px 7px 10px;
+  clip-path:var(--vs-cut-sm);
+  background:linear-gradient(125deg,rgba(24,14,34,0.82),rgba(8,5,14,0.72));
+  box-shadow:inset 3px 0 0 var(--vs-amber),inset 0 1px 0 rgba(255,244,236,0.16),inset 0 0 0 1px rgba(255,235,220,0.12);
+  font:800 clamp(15px,2vh,20px)/1 Display,Impact,sans-serif;
+  letter-spacing:.09em;text-transform:uppercase;font-style:italic;
+  color:#fff8f2;
+}
+#hud .suitinfo svg{width:24px;height:24px;color:var(--vs-amber)}
+#hud .suitinfo small{
+  font:700 10px/1 Type,Arial,sans-serif;font-style:normal;
+  letter-spacing:.14em;color:rgba(255,230,210,0.78);
+  border-left:1px solid rgba(255,244,236,0.22);
+  padding:3px 0 3px 10px;
+}
+
+/* Top-Right Objective / Race Strip */
+#race{
+  top:max(2.8vh,16px);right:max(2.8vw,18px);
+  padding:7px 14px;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(135deg,rgba(24,14,34,0.82),rgba(8,5,14,0.74));
+  box-shadow:inset -3px 0 0 var(--vs-cyan),inset 0 1px 0 rgba(255,244,236,0.16),inset 0 0 0 1px rgba(255,235,220,0.12);
+  font:700 13px/1.2 Type,Arial,sans-serif;letter-spacing:.11em;text-transform:uppercase;
+  color:#fff8f2;
+}
+#race:empty{display:none}
+
+/* Objective Waypoint Marker */
+#marker{
+  padding:4px 10px;clip-path:var(--vs-cut-sm);
+  background:rgba(10,5,16,0.74);
+  box-shadow:inset 0 0 0 1px rgba(255,184,77,0.45);
+  font:700 11px/1.1 Display,sans-serif;letter-spacing:.12em;text-transform:uppercase;
+  color:#fff8f2;
+}
+#marker:before{content:'◆';margin-right:6px;color:var(--vs-amber)}
+
+/* Precision Dual-Arc Center Reticle */
+#reticle{
+  width:28px;height:28px;
+  border:1.5px solid rgba(255,248,240,0.82);
+  border-top-color:transparent;border-bottom-color:transparent;
+  border-radius:50%;
+  box-shadow:0 0 12px rgba(125,232,255,0.22);
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,0.75));
+}
+#reticle:before,#reticle:after{
+  content:"";position:absolute;top:50%;height:1.5px;width:6px;transform:translateY(-50%);
+  background:rgba(255,196,120,0.9);
+}
+#reticle:before{left:-9px}
+#reticle:after{right:-9px}
+#reticle i{
+  width:3.5px;height:3.5px;background:#fff;
+  box-shadow:0 0 8px rgba(125,232,255,0.95);
+}
+
+/* Status Banner */
+#status{
+  top:13.5%;padding:6px 16px;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(90deg,transparent,rgba(12,7,18,0.82) 18%,rgba(12,7,18,0.82) 82%,transparent);
+  border-bottom:1px solid rgba(255,184,77,0.4);
+  font:700 12px/1.2 Type,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  color:#fff6ec;
+}
+#status:empty{display:none}
+
+/* Bottom Flight Telemetry & Ability Dock */
+#bottom{
+  bottom:max(3vh,16px);left:max(2.8vw,18px);right:max(2.8vw,18px);
+  align-items:flex-end;justify-content:space-between;gap:14px;
+}
+#hud .meters{
+  width:clamp(182px,15.5vw,278px);
+  padding:11px 14px 12px;
+  clip-path:var(--vs-cut);
+  background:linear-gradient(145deg,rgba(24,14,34,0.84),rgba(8,5,14,0.88));
+  box-shadow:inset 3px 0 0 var(--vs-amber),inset 0 1px 0 rgba(255,244,236,0.16),inset 0 0 0 1px rgba(255,235,220,0.12);
+}
+#hud .vital{
+  margin-bottom:9px;
+  font:700 10px/1 Type,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(255,236,220,0.8);
+}
+#hud .vital #hpText{color:var(--vs-amber);font-weight:800}
+#hud .velocity{gap:6px;align-items:baseline}
+#hud .meters b{
+  font:800 clamp(26px,3.8vh,48px)/.92 Display,Impact,sans-serif;
+  font-style:italic;letter-spacing:.03em;color:#fff;
+  text-shadow:0 2px 12px rgba(255,140,80,0.22);
+}
+#hud .meters #alt{
+  font-size:clamp(19px,2.5vh,32px);color:#dcf7ff;
+}
+#hud .meters small{
+  font:700 9.5px/1 Type,Arial,sans-serif;letter-spacing:.12em;color:rgba(245,232,226,0.6);
+}
+#hud .divider{
+  margin:0 5px;height:14px;border-left:1px solid rgba(255,244,236,0.22);
+}
+#hud .track{
+  height:5px;margin-top:6px;border-radius:0;transform:none;overflow:hidden;
+  background:rgba(255,244,236,0.1);box-shadow:none;
+}
+#hud .vital .track{height:5px;margin-top:4px}
+#hud #health{
+  background:linear-gradient(90deg,#ff5e6c 0%,#ffb84d 58%,#ffe29a 100%);
+  box-shadow:0 0 10px rgba(255,168,75,0.55);
+}
+#hud #charge{
+  background:linear-gradient(90deg,#59b8ff 0%,#7de8ff 65%,#e4fbff 100%);
+  box-shadow:0 0 10px rgba(125,232,255,0.55);
+}
+
+/* Weapon / Ability Loadout Plates (matches menu button language!) */
+#hud .equip{gap:5px}
+#hud .equip>div{
+  position:relative;
+  width:clamp(44px,3.5vw,66px);height:clamp(50px,6vh,72px);
+  gap:5px;border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(155deg,rgba(26,15,36,0.84),rgba(9,6,16,0.9));
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.14),inset 0 -2px 0 rgba(255,235,220,0.22),inset 0 0 0 1px rgba(255,235,220,0.1);
+  color:rgba(255,244,236,0.86);
+  font:700 clamp(9.5px,1.05vh,12px)/1 Display,Impact,sans-serif;
+  letter-spacing:.08em;text-transform:uppercase;
+  transition:background .16s,box-shadow .16s,color .16s,transform .14s;
+}
+#hud .equip svg{width:clamp(18px,2.2vh,26px);height:clamp(18px,2.2vh,26px)}
+#hud .equip :is(#coreSkill,#swarmSkill,#burnSkill,#sweepSkill) svg{color:#ffcb70}
+#hud .equip :is(#fieldSkill,#tetherSkill,.nano-skill) svg{color:#7de8ff}
+#hud .equip :is(#burst,#rift) svg{color:#ff7e88}
+#hud .equip>div.hot{
+  background:linear-gradient(135deg,rgba(255,172,75,0.34),rgba(255,94,108,0.22) 60%,rgba(16,10,24,0.92));
+  box-shadow:inset 0 1px 0 rgba(255,240,210,0.45),inset 0 -2.5px 0 var(--vs-amber),inset 0 0 0 1px rgba(255,184,77,0.6);
+  color:#fff8ee;
+  transform:translateY(-2px);
+}
+#hud .equip>div.hot svg{color:#fff0c2}
+
+/* Compact Keycap Hints Strip */
+#hints{
+  bottom:calc(max(3vh,16px) + 84px);
+  padding:5px 13px;border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:rgba(10,5,16,0.68);
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.12),inset 0 0 0 1px rgba(255,235,220,0.1);
+  font:600 10px/1.2 Type,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  color:rgba(245,232,226,0.72);
+}
+@media(min-width:1540px){#hints{bottom:max(3vh,16px)}}
+#hints span{
+  margin:0 4px 0 9px;padding:2px 6px;border-radius:2px;
+  background:rgba(255,184,77,0.16);border:1px solid rgba(255,184,77,0.34);
+  color:#ffd992;font:700 9.5px/1 Display,sans-serif;
+}
+#hints span:first-child{margin-left:0}
+
+/* Practice Coach Card */
+#coach{
+  left:max(2.8vw,18px);top:calc(max(2.8vh,16px) + 54px);
+  width:min(288px,32vw);padding:12px 15px;border:0;border-radius:0;clip-path:var(--vs-cut);
+  background:linear-gradient(145deg,rgba(24,14,34,0.9),rgba(8,5,14,0.92));
+  box-shadow:inset 3px 0 0 var(--vs-amber),inset 0 1px 0 rgba(255,244,236,0.16),inset 0 0 0 1px rgba(255,235,220,0.14);
+}
+#coach strong{color:var(--vs-amber);font:800 18px/1 Display,sans-serif;font-style:italic}
+#coach.lit{box-shadow:inset 3px 0 0 #34f5b5,inset 0 0 0 1px rgba(52,245,181,0.45)}
+#coach.lit strong{color:#34f5b5}
+
+/* ==========================================================================
+   12. HOLOGRAPHIC HELMET VISOR & THIRD-PERSON TACTICAL OPTICS
+   ========================================================================== */
+#visorHud{
+  --visor-tint:#7de8ff;
+  position:fixed;inset:0;pointer-events:none;z-index:1;
+}
+.visor-vignette{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 76% 70% at 50% 50%,transparent 52%,color-mix(in srgb,var(--visor-tint) 10%,rgba(6,3,12,0.52)) 88%,rgba(4,2,8,0.78) 100%);
+}
+#visorHud[data-view=third] .visor-vignette{
+  background:radial-gradient(ellipse 84% 78% at 50% 50%,transparent 64%,color-mix(in srgb,var(--visor-tint) 7%,rgba(4,2,10,0.34)) 100%);
+}
+.visor-frame{
+  position:absolute;inset:0;border:0;border-radius:0;box-shadow:none;
+}
+.visor-arcs{position:absolute;inset:0;width:100%;height:100%;fill:none}
+.va-edge{stroke:color-mix(in srgb,var(--visor-tint) 58%,transparent);stroke-width:1.4}
+.va-soft{stroke:color-mix(in srgb,var(--visor-tint) 22%,transparent);stroke-width:1;stroke-dasharray:6 5}
+.va-brow,.va-chin{stroke:color-mix(in srgb,var(--visor-tint) 42%,transparent);stroke-width:1.2}
+.va-tick{stroke:color-mix(in srgb,var(--visor-tint) 68%,transparent);stroke-width:1.3}
+#visorHud[data-view=third] .visor-arcs{opacity:.42}
+#visorHud[data-view=third] .va-brow,#visorHud[data-view=third] .va-chin{display:none}
+
+/* Crisp Tactical Corner Brackets (3rd-person only) */
+#visorHud[data-view=third] .visor-corners{
+  display:block;position:absolute;inset:2.6vh 2.2vw;
+}
+.visor-corners i{width:28px;height:28px;border-color:color-mix(in srgb,var(--visor-tint) 64%,transparent)}
+.visor-corners i:nth-child(1){border-top-width:1.5px;border-left-width:1.5px}
+.visor-corners i:nth-child(2){border-top-width:1.5px;border-right-width:1.5px}
+.visor-corners i:nth-child(3){border-bottom-width:1.5px;border-left-width:1.5px}
+.visor-corners i:nth-child(4){border-bottom-width:1.5px;border-right-width:1.5px}
+
+/* Sleek Chamfered Top Compass Bar (no bubbly pill!) */
+.visor-top{
+  position:absolute;top:max(2.6vh,14px);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:14px;
+  padding:6px 18px;border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(180deg,rgba(14,8,22,0.82),rgba(8,5,14,0.72));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--visor-tint) 58%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--visor-tint) 24%,rgba(255,255,255,0.08));
+  font:700 10px/1 Type,Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--visor-tint) 88%,#fff);
+  white-space:nowrap;
+}
+.visor-compass{
+  color:#fff;font:800 13px/1 Display,Impact,sans-serif;letter-spacing:.1em;
+  padding:0 12px;border-left:1px solid rgba(255,244,236,0.2);border-right:1px solid rgba(255,244,236,0.2);
+}
+.visor-sys{color:var(--vs-amber)}
+
+/* Compact Telemetry Strip tucked cleanly under Compass (never hits bottom HUD!) */
+.visor-telemetry{
+  position:absolute;top:calc(max(2.6vh,14px) + 34px);bottom:auto;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:14px;
+  padding:4px 14px;border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:rgba(8,5,14,0.62);
+  box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--visor-tint) 42%,transparent);
+  white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.visor-telemetry span{display:flex;align-items:baseline;gap:5px}
+.visor-telemetry small{font:700 8.5px/1 Type,sans-serif;letter-spacing:.14em;color:rgba(245,232,226,0.56)}
+.visor-telemetry b{font:800 11.5px/1 Display,sans-serif;letter-spacing:.06em;color:#fff}
+body:has(#iv33:not([hidden])) #visorTelemetry{top:calc(max(2.8vh,14px) + 46px)}
+
+/* Structured Third-Person Wing Panels (Left & Right) */
+#visorHud[data-view=third] .visor-wing{
+  display:flex;flex-direction:column;gap:8px;
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:166px;padding:12px 13px;border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:linear-gradient(155deg,rgba(16,10,24,0.78),rgba(8,5,14,0.72));
+  backdrop-filter:blur(8px);
+  white-space:normal;text-align:left;
+}
+#visorHud[data-view=third] .visor-wing-l{
+  left:max(2.8vw,18px);
+  box-shadow:inset 2.5px 0 0 color-mix(in srgb,var(--visor-tint) 82%,transparent),inset 0 0 0 1px rgba(255,235,220,0.1);
+}
+#visorHud[data-view=third] .visor-wing-r{
+  right:max(2.8vw,18px);text-align:right;
+  box-shadow:inset -2.5px 0 0 var(--vs-amber),inset 0 0 0 1px rgba(255,235,220,0.1);
+}
+.vw-title{
+  font:800 11.5px/1 Display,Impact,sans-serif;letter-spacing:.14em;font-style:italic;
+  color:var(--visor-tint);padding-bottom:6px;
+  border-bottom:1px solid rgba(255,244,236,0.12);
+}
+.visor-wing-r .vw-title{color:var(--vs-amber)}
+.vw-row{display:flex;flex-direction:column;gap:3px}
+.vw-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.vw-k{font:600 9px/1 Type,Arial,sans-serif;letter-spacing:.12em;color:rgba(245,232,226,0.58)}
+.vw-v{font:800 11.5px/1 Display,sans-serif;letter-spacing:.05em;color:#fff;font-variant-numeric:tabular-nums}
+.vw-track{height:3px;width:100%;background:rgba(255,244,236,0.12);overflow:hidden}
+.vw-track i{
+  display:block;height:100%;width:100%;transform-origin:left;
+  background:var(--bar-c,var(--visor-tint));
+  transition:transform .2s var(--vs-ease);
+}
+
+/* Segmented Radial Suit Halo (3rd-person only) */
+.visor-halo{
+  position:absolute;width:112px;height:112px;
+  border:0;border-radius:0;box-shadow:none;
+}
+.visor-halo svg{width:100%;height:100%;fill:none;overflow:visible}
+.vh-ring{stroke:color-mix(in srgb,var(--visor-tint) 48%,transparent);stroke-width:1.4}
+.vh-arc{stroke:rgba(255,184,77,0.62);stroke-width:1}
+.visor-halo span{
+  left:102%;top:10%;padding:3px 7px;border:0;border-radius:0;clip-path:var(--vs-cut-sm);
+  background:rgba(10,5,16,0.82);
+  box-shadow:inset 2px 0 0 var(--visor-tint);
+  font:700 9.5px/1 Display,sans-serif;letter-spacing:.12em;color:#fff;
+}
+
+/* SVG Attitude Pitch Ladder */
+.visor-ladder{
+  position:absolute;left:50%;top:50%;width:260px;height:140px;
+  transform:translate(-50%,-50%);opacity:.42;
+}
+.visor-ladder svg{width:100%;height:100%;fill:none}
+.vl-minor{stroke:color-mix(in srgb,var(--visor-tint) 58%,transparent);stroke-width:1.1}
+.vl-main{stroke:color-mix(in srgb,var(--visor-tint) 90%,transparent);stroke-width:1.5}
+.vl-center{stroke:var(--vs-amber);stroke-width:1.5}
+#visorHud[data-view=third] .visor-ladder{opacity:.28}
+
+/* Precision 4-Corner L-Bracket Target Locks */
+.visor-lock{
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+  min-width:48px;min-height:48px;padding:0;
+}
+.vl-brackets{position:absolute;inset:0}
+.vl-brackets i{
+  position:absolute;width:10px;height:10px;
+  border-color:var(--visor-tint);border-style:solid;border-width:0;
+}
+.vl-brackets i:nth-child(1){top:0;left:0;border-top-width:2px;border-left-width:2px}
+.vl-brackets i:nth-child(2){top:0;right:0;border-top-width:2px;border-right-width:2px}
+.vl-brackets i:nth-child(3){bottom:0;left:0;border-bottom-width:2px;border-left-width:2px}
+.vl-brackets i:nth-child(4){bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}
+.visor-lock[data-kind=relay] .vl-brackets i,
+.visor-lock[data-kind=capital] .vl-brackets i{border-color:var(--vs-amber)}
+.visor-lock b{
+  position:absolute;left:0;bottom:calc(100% + 3px);
+  padding:2px 5px;background:rgba(10,5,16,0.82);
+  font:700 8.5px/1 Display,sans-serif;letter-spacing:.12em;color:#fff;
+}
+.visor-lock small{
+  position:absolute;right:0;top:calc(100% + 3px);
+  padding:2px 5px;background:rgba(10,5,16,0.82);
+  font:700 8.5px/1 Display,sans-serif;letter-spacing:.08em;color:var(--visor-tint);
+}
+.visor-lock[data-kind=relay] small,.visor-lock[data-kind=capital] small{color:var(--vs-amber)}
+
+/* ==========================================================================
+   13. INVASION BANNER & MOBILE TOUCH CONTROLS HARMONY
+   ========================================================================== */
+.iv33-title,.iv33-contact,.iv33-win{
+  background:linear-gradient(135deg,rgba(24,14,34,0.88),rgba(8,5,14,0.92));
+  clip-path:var(--vs-cut-sm);
+  border-top:2px solid var(--signal);
+}
+.iv33-title i{background:rgba(255,244,236,0.14)}
+
+body.touch33 #visorHud .visor-wing,
+body.touch33 #visorHud .visor-top,
+body.touch33 #hud .suitinfo,
+body.touch33 #hud .meters,
+body.touch33 #hud .equip>div,
+body.touch33 #race{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.touch33 #touch33 button{
+  background:linear-gradient(150deg,rgba(26,15,36,0.86),rgba(10,6,16,0.9));
+  border:1px solid rgba(255,235,220,0.28);
+  color:#fff8f2;
+  box-shadow:inset 0 1px 0 rgba(255,244,236,0.16),0 4px 12px rgba(0,0,0,0.38);
+}
+body.touch33 #touch33 svg{color:#9deaff}
+body.touch33 #touch33 :is([data-touch="Fire"],[data-touch="Laser"]){
+  border-color:rgba(255,184,77,0.72);
+  background:linear-gradient(145deg,rgba(92,46,28,0.88),rgba(24,12,20,0.92));
+  box-shadow:inset 0 1px 0 rgba(255,232,180,0.28),0 0 14px rgba(255,120,80,0.22);
+}
+body.touch33 #touch33 :is([data-touch="Fire"],[data-touch="Laser"],[data-touch="ShiftLeft"]) svg{
+  color:#ffd982;
+}
+body.touch33 #touch33 button.charged,
+body.touch33 #touch33 button.held,
+body.touch33 #touchQuick33 button.active{
+  background:linear-gradient(135deg,#ffac4b,#ff5e6c);
+  border-color:#fff0c2;color:#170a09;
+  box-shadow:0 0 16px rgba(255,120,90,0.45);
+}
+body.touch33 #touch33 button.charged svg,
+body.touch33 #touch33 button.held svg,
+body.touch33 #touchQuick33 button.active svg{color:#170a09}
+body.touch33 #stick33{
+  background:radial-gradient(circle,rgba(255,184,77,0.18) 0 10%,rgba(12,7,18,0.62) 12% 62%,rgba(125,232,255,0.22) 64% 66%,rgba(10,5,16,0.52) 68%);
+  border-color:rgba(255,235,220,0.48);
+}
+body.touch33 #stick33 i{
+  background:radial-gradient(circle,rgba(255,214,122,0.92),rgba(255,112,96,0.82));
+  border-color:#fff4dc;box-shadow:0 0 14px rgba(255,140,80,0.48);
+}
+
+/* Compact HUD & Visor on short mobile landscape / narrow viewports */
+@media(max-height:540px),(max-width:860px){
+  #visorHud[data-view=third] .visor-wing,.visor-halo span{display:none!important}
+  .visor-top{top:8px;padding:4px 12px;gap:8px;font-size:8.5px}
+  .visor-compass{font-size:11px;padding:0 8px}
+  .visor-telemetry{top:34px;padding:3px 10px;gap:9px}
+  .visor-telemetry b{font-size:10px}
+  .visor-telemetry small{font-size:7.5px}
+  #hud .suitinfo{padding:5px 10px 5px 8px;gap:7px;font-size:13px}
+  #hud .suitinfo svg{width:18px;height:18px}
+  #hud .meters{padding:7px 10px 8px;width:clamp(124px,24vw,156px)}
+  #hud .vital{margin-bottom:4px;font-size:8.5px}
+  #hud .meters b{font-size:21px}
+  #hud .meters #alt{font-size:15px}
+  #hud #hints{display:none}
+}
+
 @media(prefers-reduced-motion:reduce){
   .boot-rings .ring-outer,.boot-rings .ring-mid,.boot-rings .core-eye,.boot-glow{animation:none!important}
-  #bootScreen,#bootBar,.spec-track i{transition:none!important}
+  #bootScreen,#bootBar,.spec-track i,#menu .intro .actions button::after,.vw-track i{transition:none!important}
 }
