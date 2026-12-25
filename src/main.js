@@ -28,6 +28,9 @@ import {terrain} from './terrain.js'
 import {makePier} from './pier25.js'
 import {makeRain} from './street.js'
 import {aftermath} from './aftermath.js'
+import {createCinema} from './cinema.js'
+import {introScript,coreExposedScript,shieldRestoredScript,breachSealedScript} from './cine-scripts.js'
+import {combatFlow} from './flow.js'
 
 import {createStats} from './stats.js'
 import {flightMoves} from './stunts.js'
@@ -135,6 +138,10 @@ async function launch(){
  let glideAge=2,glidePose=0,glideSide=1,glidePrep=0,rollPulse=false,scuff=0,rollView=0
  let landing=0,braking=0,lastSpeed=0,strafe=0,kneel=0,dropView=2,impactAge=2,flare=0,plantView=0
  let rupture=null,ruptureCD=0,stutter=0,sprint=0,gripTravel=0
+ // Cutscene, slow-motion and mission-beat state.
+ let slowT=0,slowDur=0,slowScale=1
+ let introSeen=false,introForced=false,cardOverride=null
+ let invWatch={active:false,phase:'idle',links:0,restored:false}
   // Mark 50 / Bleeding Edge retractable weapon skills.
   let nanoGunTime=0,nanoGunCD=0,nanoGunShot=0,nanoGunPose=0,nanoGunRounds=0
   let nanoRocketTime=0,nanoRocketCD=0,nanoRocketShot=0,nanoRocketPose=0
@@ -175,6 +182,17 @@ async function launch(){
   }})
  const stats=createStats({pos,vel,city,actions,blocks,enabled:!stepping,click:()=>sound.click()})
  const acro=flightMoves(sound)
+ const flow=combatFlow({getPos:()=>pos,fx,sound,notify})
+ const cinema=createCinema({camera,onState:(active,info)=>{
+   if(active){scene.userData.speedLines=0;glare=0;shake=0;clearKeys();if(document.pointerLockElement===canvas)document.exitPointerLock()}
+   else if(mode==='play'&&!actions.dead&&!info?.cancelled)requestLock()
+ }})
+ // Surface damage dealt as hit markers without changing the combat rules.
+ const incidentApi=actions.incidents
+ const incidentDamage=incidentApi.damage.bind(incidentApi),incidentArea=incidentApi.area.bind(incidentApi)
+ incidentApi.damage=(...args)=>{const dealt=incidentDamage(...args);if(dealt>0)flow.hit('hit');return dealt}
+ incidentApi.area=(...args)=>{const hits=incidentArea(...args);if(hits)flow.hit('hit');return hits}
+ function slowmo(scale,duration){slowScale=scale;slowDur=duration;slowT=duration}
  let boostLift=0,flightAngle=0,roofTone=0,lastMouseX=null,lastMouseY=null,mouseEdgeX=0,mouseEdgeY=0
  function overview(on){
    if(mode!=='home')return
@@ -501,9 +519,20 @@ async function launch(){
    support:(o,d,l)=>blocks.ray(o,d,l,0)??city.ray(o,d,l,0,true),
    impact:p=>{if(p.distanceToSquared(pos)<430**2)sound.impact(true)},
    wall:(o,d,l,r)=>trace(o,d,l,r,true,true,true),
-   hurt:(n,d)=>actions.hurt(n,d),crater:(p,r,d)=>breakAt(p,r,d,true,'invasion'),
+   hurt:(n,d)=>cinema.active?0:actions.hurt(n,d),crater:(p,r,d)=>breakAt(p,r,d,true,'invasion'),
    touchdown:(p,d)=>{city.roadCut(p,5.6);city.damage(p,5.4,d);alarm(p,36)},
    boom:(p,n,s)=>debris.hit(p,n,s),cue:name=>sound.combat(name)})
+ // Relays, the exposed core and the sealed rift also drive hit feedback.
+ const invasionDamage=invasion.damage.bind(invasion)
+ invasion.damage=(...args)=>{const hits=invasionDamage(...args);if(hits>0)flow.hit('target');return hits}
+ // Context handed to cutscene scripts. pos/heading/lateral are live vectors.
+ const cineWorld={pos,heading,lateral,yaw:()=>yaw,portal:new V(-62,535,0),
+   core:()=>invasion.towers[6]?.pos??new V(-62,-6,0),
+   clearance:(from,dir,len)=>{
+     const wall=trace(from.clone().addScaledVector(up,1.2),dir,len+.35,.38,true)
+     return wall?Math.max(1.2,wall.distance-.35):len
+   },
+   launch:()=>{opening=1;fx.wash(pos,kit.color,1.05,false);sound.trick('dash');sound.combat('charge');shake=Math.max(shake,.07);glare=Math.max(glare,.18)}}
  const missiles=guidedMissiles(scene,(o,d,l,r)=>actions.aimTrace(o,d,l,r,true),(point,axis,damage,hit)=>{
    const radius=11.5*damage
    fx.wave(point,radius);fx.hit(point,hit?.normal??up,1.9);fx.flash(point,0xffa34d,2.1,.14)
@@ -541,6 +570,7 @@ async function launch(){
    aero.reset();hoverView=0;wasBoost=false;fx.clear();notice=0;by('status').textContent=''
  }
  function reset(jump=true,patrol=actions.incidents.active,invade=invasion.active){
+   cinema.cancel();slowT=slowDur=0;flow.reset()
    if(invasion.active)invasion.reset()
    encounterVisible=false;document.body.classList.remove('encounter33')
    stats.flush()
@@ -558,6 +588,8 @@ async function launch(){
    }
    if(lighting==null&&view.dusk&&!launchAssist)view.sunset(false)
    stats.anchor();view.shadow()
+   const watch=invasion.stats()
+   invWatch={active:invasion.active,phase:watch.phase,links:watch.links,restored:!!watch.restored}
  }
  function checkPad(){
    nextPadCheck=time+1
@@ -605,6 +637,65 @@ async function launch(){
    heading.copy(direction(yaw,pitch));lateral.set(Math.cos(yaw),0,-Math.sin(yaw))
    camDist=4.26;offset=.82;view.shadow()
  }
+ function missionCard(route,patrol,invade){
+   if(route)return {tag:'GATE RUN',title:'Harbor circuit',sub:'Thread every ring before the clock runs out',tone:'cyan'}
+   if(invade)return {tag:'INVASION',title:'The broken sky',sub:'Destroy the relays. Seal the rift.',tone:'amber'}
+   if(patrol)return {tag:'CITY PATROL',title:'Street response',sub:'Break up the gangs across Stark City',tone:'amber'}
+   return {tag:'STARK CITY',title:'Free flight',sub:'Explore the skyline',tone:'amber'}
+ }
+ function startIntro(){
+   introSeen=true;introForced=false
+   flying=true;landed=false;preload=0;deckLoad=0;tracking=0;launchAssist=false;opening=0
+   hero.root.visible=true
+   const script=introScript()
+   script.onStart=()=>sound.combat('charge')
+   script.onEnd=()=>{
+     // Hand the cinematic chase pose straight back to the flight camera.
+     vel.copy(direction(yaw,0)).multiplyScalar(26)
+     flying=true;landed=false;camDist=5.3;offset=.8;tracking=0;launchAssist=false
+     hero.root.visible=true
+     if(!touch?.enabled&&document.body.dataset.input!=='gamepad'&&!document.pointerLockElement)notify('Click to capture the mouse',2)
+   }
+   cinema.play(script,cineWorld)
+ }
+ function playBeat(id,data){
+   const script=id==='core-exposed'?coreExposedScript():id==='breach-sealed'?breachSealedScript(data||{kills:23,time:412,damage:31,cityHits:2,rank:'S'}):shieldRestoredScript()
+   script.onStart=()=>sound.combat('field')
+   cinema.play(script,cineWorld)
+ }
+ function rankFor(s){
+   const clean=s.damageTaken<=55,fast=s.age<=330
+   if(clean&&fast)return 'S'
+   if(s.damageTaken<=110||fast)return 'A'
+   if(s.damageTaken<=200)return 'B'
+   return 'C'
+ }
+ // Watches the Invasion state machine for story beats and rewards.
+ function watchInvasion(){
+   const s=invasion.stats()
+   if(!invasion.active){invWatch={active:false,phase:s.phase,links:s.links,restored:false};return}
+   if(!invWatch.active){invWatch={active:true,phase:s.phase,links:s.links,restored:!!s.restored};return}
+   const prev=invWatch
+   invWatch={active:true,phase:s.phase,links:s.links,restored:!!s.restored}
+   if(s.phase==='core'&&prev.phase==='feed'&&s.links===0&&!s.restored){
+     actions.heal(18);power=1;slowmo(.32,.55);shake=Math.max(shake,.12)
+     playBeat('core-exposed')
+     return
+   }
+   if(s.restored&&!prev.restored){
+     slowmo(.45,.4)
+     playBeat('shield-restored')
+     return
+   }
+   if(prev.links>s.links&&s.links>0&&s.phase==='feed'){
+     const healed=actions.heal(24);power=1;flow.relay(s.wave)
+     slowmo(.45,.32);shake=Math.max(shake,.1)
+     notify('Relay offline   /   '+(healed>0?'Armor +'+Math.round(healed)+'   ·   ':'')+'Cell recharged',1.5)
+   }
+   if(s.phase==='won'&&prev.phase!=='won'){
+     cinema.play(breachSealedScript({kills:s.kills,time:s.age,damage:s.damageTaken,cityHits:s.cityHits,rank:rankFor(s)}),cineWorld)
+   }
+ }
  function clearKeys(){touch?.clear();deckLoad=0;gear.release(true);preload=0;keys.clear();lmb=rmb=winding=queuedShot=false;lastMouseX=lastMouseY=null;mouseEdgeX=mouseEdgeY=0}
  function requestLock(){
    if(stepping||touch?.enabled||document.body.dataset.input==='gamepad')return
@@ -614,6 +705,8 @@ async function launch(){
  }
  function play(route=false,renew=false,patrol=false,practice=false,invade=invasion.active){
    if(mode==='boot')return
+   const fromHome=mode==='home'
+   cinema.cancel()
    setRosterOpen(false)
    manual.hide()
    sound.init();sound.click()
@@ -637,10 +730,16 @@ async function launch(){
    if(mode==='home')setLighting(lighting)
    mode='play';document.body.dataset.mode=mode;stats.anchor()
    if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
-   if(!actions.dead)requestLock()
+   const card=cardOverride;cardOverride=null
+   if(fromHome&&!stepping){
+     if(invade&&(introForced||!introSeen))startIntro()
+     else cinema.card(card||missionCard(route,patrol,invade))
+   }
+   introForced=false
+   if(!actions.dead&&!cinema.active)requestLock()
  }
  function pause(){
-   if(mode!=='play')return
+   if(mode!=='play'||cinema.active)return
    if(pier.riding)leaveRide()
    mode='pause';document.body.dataset.mode=mode;clearKeys();stats.flush()
    if(document.pointerLockElement===canvas)document.exitPointerLock()
@@ -654,6 +753,7 @@ async function launch(){
    sound.update(false,0,0,false)
  }
  function menu(){
+   cinema.cancel();slowT=slowDur=0
    if(pier.riding)leaveRide()
    visorOff()
    clearKeys();course.clear();arena.clear();actions.clear();reset(false)
@@ -706,6 +806,8 @@ async function launch(){
  }
  by('meridian').onclick=()=>{play();visitMeridian()}
  by('invasion').onclick=()=>play(false,true,false,false,true)
+ const storyBtn=by('storyIntro')
+ if(storyBtn)storyBtn.onclick=()=>{if(mode!=='home')return;introForced=true;play(false,true,false,false,true)}
  function visitPier(){
    if(!freeRoam())return notify('Northstar Pier   /   Switch to Free flight',2.1)
    if(actions.busy||rupture)return notify('Finish your move first',1.2)
@@ -746,6 +848,7 @@ async function launch(){
    onWaveClear:()=>{actions.heal(45);power=1}})
  by('patrol').onclick=()=>{arena.clear();play(false,false,true)}
  by('arena').onclick=()=>{
+   cardOverride={tag:'COMBAT SIM',title:'Wave endurance',sub:'Survive escalating squadrons',tone:'coral'}
    if(mode==='pause'){
      if(pier.riding)leaveRide()
      if(invasion.active)invasion.reset()
@@ -864,7 +967,7 @@ async function launch(){
      sound.click()
    }
  }
- document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play'&&!actions.dead)pause()})
+ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play'&&!actions.dead&&!cinema.active&&performance.now()-cinemaSkipAt>400)pause()})
  addEventListener('blur',()=>{clearKeys();pause()})
  addEventListener('contextmenu',e=>e.preventDefault())
  const hulkbusterIndex=suits.findIndex(s=>s.hulkbuster)
@@ -919,6 +1022,10 @@ async function launch(){
      return
    }
    if(stats.open)return
+   if(cinema.active){
+     if(['Escape','Space','Enter','KeyP'].includes(k)){e.preventDefault();cinema.skip()}
+     return
+   }
    if(['AltLeft','AltRight','Space','ArrowDown','ArrowUp','ArrowRight','ArrowLeft','Tab'].includes(k)&&mode==='play')e.preventDefault()
    if(e.repeat)return
    if(by('guide').open){
@@ -1120,7 +1227,7 @@ async function launch(){
    lookMove(mx*sens,my*sens*inv)
  })
  function lookMove(mx,my){
-   if(mode!=='play'||actions.dead)return
+   if(mode!=='play'||actions.dead||cinema.active)return
    if(pier.riding){pier.look(clamp(mx,-160,160),clamp(my,-160,160));return}
    const k=rmb?.00132:.00206
    const dx=clamp(mx,-160,160)
@@ -1128,11 +1235,16 @@ async function launch(){
    pitch=clamp(pitch-my*k,-1.43,1.43)
  }
  function shootButton(button,down){
-   if(down&&(mode!=='play'||actions.dead||pier.riding))return
+   if(down&&(mode!=='play'||actions.dead||pier.riding||cinema.active))return
    if(button===0){lmb=down;if(down&&actions.canFire)queuedShot=true}
    if(button===2)rmb=down
  }
+ let cinemaSkipAt=-1e9
+ canvas.addEventListener('pointerdown',()=>{
+   if(cinema.active){cinemaSkipAt=performance.now();cinema.skip()}
+ },{passive:true})
  canvas.addEventListener('mousedown',e=>{
+   if(cinema.active||performance.now()-cinemaSkipAt<220)return
    if(mode!=='play'||actions.dead||pier.riding)return
    requestLock();shootButton(e.button,true)
  })
@@ -1232,7 +1344,7 @@ async function launch(){
    aero.trim(dt,!forward&&!climb&&!side&&!burning&&!lmb&&!rmb&&!actions.busy,skid,vel,lateral,heading,flying&&!diving)
    if(!wasBoost&&burning&&!aero.dash&&opening<.6)aero.ignition(pos,heading,vel,suit?kit.color:null)
    wasBoost=burning
-   power=clamp(power+(burning?-kit.charge:.245)*dt,0,1)
+   power=clamp(power+(burning?-kit.charge*flow.drain:.245)*dt,0,1)
    if(kit?.title==='Vector'&&flying&&!burning&&vel.length()>32)power=Math.min(1,power+.44*dt)
    if(kit?.highAltitude&&flying&&pos.y>120)power=Math.min(1,power+.48*dt)
    if(burning&&lastSpeed<=42&&vel.length()>42){fx.wave(eye(),5.2);sound.trick('dash')}
@@ -1703,7 +1815,7 @@ async function launch(){
      sound.impact()
      shake=Math.max(shake,laser?.009:.037)
    }
-   shotDelay=rotary?.073:laser?.092:.151
+   shotDelay=(rotary?.073:laser?.092:.151)*flow.fire
  }
  function setText(el,text){
    const next=String(text)
@@ -1726,7 +1838,7 @@ async function launch(){
    by('rift').classList.toggle('hot',!!rupture)
    setText(by('rift').lastElementChild,ruptureCD>0?ruptureCD.toFixed(1):'X')
    const combatStats=actions.stats()
-   if(combatStats.hp<lastHp-.05)arena.onHurt()
+   if(combatStats.hp<lastHp-.05){arena.onHurt();flow.hurt()}
    lastHp=combatStats.hp
    const nanoOn=!!kit?.nano,gunOn=!!(nanoOn||kit?.rotaryGun),podOn=!!(nanoOn||kit?.modularPod)
    const bladeOn=!!(nanoOn||kit?.blades),hammerOn=!!(nanoOn||kit?.heavySlam),shieldOn=!!(nanoOn||kit?.rescueDrones)
@@ -1847,6 +1959,7 @@ async function launch(){
    const raw=Math.max(.0001,(stamp-prev)*.001);prev=stamp
    pad.poll(raw)
    drawMeter(raw)
+   cinema.tick(raw)
    if(!stepping&&mode==='play'&&model.video.adaptive&&!document.hidden){
      // Measure real frame time. Only a background-tab suspension (raw > 1 s)
      // is skipped; capping every slow frame at .1 s used to over-report FPS.
@@ -1872,11 +1985,17 @@ async function launch(){
    }
    // Motion is substepped at 60 Hz. Keep the time of slow frames, but
    // never integrate an entire background-tab suspension on return.
-   const dt=Math.min(.2,raw)*(stutter>0?.11:1)
+   let slow=1
+   if(slowT>0){
+     slowT=Math.max(0,slowT-raw)
+     const k=1-slowT/slowDur
+     slow=slowScale+(1-slowScale)*k*k
+   }
+   const dt=Math.min(.2,raw)*(stutter>0?.11:1)*slow
    if(mode==='play')stutter=Math.max(0,stutter-raw)
    if(mode!=='pause'){
      time+=dt
-     if(mode==='play')works30.update(dt)
+     if(mode==='play'&&!cinema.active)works30.update(dt)
      const nearRides=mode==='play'&&!pier.riding&&pier.near(pos)
      if(mode==='play'&&!nearRides)pier.update(dt,pos,+view.dusk)
      if(pier.riding){
@@ -1893,7 +2012,15 @@ async function launch(){
        if(!stepping)requestAnimationFrame(frame)
        return
      }
-     if(mode==='play'){
+     if(mode==='play'&&cinema.active){
+       // Directed sequence: input and combat are suspended while the fleet
+       // and rift keep animating in the scene behind the camera.
+       if(invasion.active)invasion.update(dt,pos)
+       if(externalFight()!==encounterVisible){
+         encounterVisible=!encounterVisible
+         document.body.classList.toggle('encounter33',encounterVisible)
+       }
+     }else if(mode==='play'){
        const stepState={kit,flying,beam:rmb,yaw,pitch}
        gear.tick(dt);updateNanoWeapons(dt);projectiles.update(dt);missiles.update(dt);rounds.update(dt)
        actions.update(dt,stepState);yaw=stepState.yaw;pitch=stepState.pitch
@@ -1911,7 +2038,10 @@ async function launch(){
        }
        if(!actions.dead){
          deckFight.update(dt,pos)
-         if(invasion.active)invasion.update(dt,pos)
+         if(invasion.active){
+           invasion.update(dt,pos)
+           watchInvasion()
+         }
          gantry.update(dt,time,pos,flying,landed)
        }
        if(externalFight()!==encounterVisible){
@@ -1928,9 +2058,16 @@ async function launch(){
        if(!stepping)requestAnimationFrame(frame)
        return
      }
-     pose(dt);cameraFrame(dt)
+     pose(dt)
+     if(!(mode==='play'&&cinema.active))cameraFrame(dt)
      if(mode==='play'){
-       actions.render(dt,yaw);arena.update(dt,pos,yaw);if(!actions.dead)activateRift(dt);shoot();gear.draw();course.update(dt,eye(),camera,notify,sound.click);hud(dt);rideInfo()
+       if(cinema.active){
+         if(flow.overdrive)actions.heal(flow.regen*dt)
+       }else{
+         actions.render(dt,yaw);arena.update(dt,pos,yaw);if(!actions.dead)activateRift(dt);shoot();gear.draw();course.update(dt,eye(),camera,notify,sound.click);hud(dt);rideInfo()
+         flow.update(dt,{incidents:actions.incidents.stats(),invasion:invasion.active?invasion.stats():null})
+         if(flow.overdrive)actions.heal(flow.regen*dt)
+       }
      }else{
        view.showcase(bay.scene)
        if(!stepping)requestAnimationFrame(frame)
@@ -1943,17 +2080,17 @@ async function launch(){
      city.update(dt,time,land.ground,pos,vel)
      crowd.update(dt,pos,land.ground);pier.drawGuests(pos,camera)
      if(blocks.update(dt))view.shadow()
-     stats.update(dt,flying,landed,port.carry)
+     if(!cinema.active)stats.update(dt,flying,landed,port.carry)
      debris.update(dt,camera)
-     sound.update(flying,vel.length(),boost,mode==='play',{spill:works30.flood.open?Math.max(0,1-Math.hypot(pos.x-858,pos.z+1116)/260):0,laser:rmb&&suit!==26&&actions.canFire,pulse:lmb&&!rmb&&actions.canFire,flame:actions.state.action==='flame',stride:hero.stridePhase,drift:aero.drift,dive:+diving,roll:aero.roll,turn,grounded:landed,suit,altitude:pos.y,action:actions.state.action,vertical:vel.y,charge:Math.max(deckLoad,Math.min(1,preload/.105)),cover:roofTone,glide:wingCarry,runway:launchAssist&&pressed('ShiftLeft','ShiftRight')&&pressed('KeyW')})
+     sound.update(flying,vel.length(),boost,mode==='play'&&!cinema.active,{spill:works30.flood.open?Math.max(0,1-Math.hypot(pos.x-858,pos.z+1116)/260):0,laser:rmb&&suit!==26&&actions.canFire,pulse:lmb&&!rmb&&actions.canFire,flame:actions.state.action==='flame',stride:hero.stridePhase,drift:aero.drift,dive:+diving,roll:aero.roll,turn,grounded:landed,suit,altitude:pos.y,action:actions.state.action,vertical:vel.y,charge:Math.max(deckLoad,Math.min(1,preload/.105)),cover:roofTone,glide:wingCarry,runway:launchAssist&&pressed('ShiftLeft','ShiftRight')&&pressed('KeyW')})
      cityEnhance.update(time,view.night,view.dusk,model.video.bloom)
      view.render(time,pos,Math.min(1,vel.length()/110),turn,vel)
    }
    if(!stepping)requestAnimationFrame(frame)
  }
  addEventListener('resize',()=>{if(mode==='pause')view.render(time,pos)})
- if(DEBUG)window.pilot={preflight,touch,carrier,deckFight,invasion,arena,hall,gantry,visor,visitMeridian,sound,options,pad,fx,projectiles,missiles,rounds,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,step(sec){frame(prev+sec*1000)},
-  look(a,b){yaw=a;pitch=b}, setFly(v){flying=v},state:()=>({mode,suit,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,load,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
+ if(DEBUG)window.pilot={preflight,touch,carrier,deckFight,invasion,arena,hall,gantry,visor,visitMeridian,visitPier,sound,options,pad,fx,projectiles,missiles,rounds,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,cinema,flow,startIntro,playBeat,cineWorld,setLighting,slowmo,step(sec){frame(prev+sec*1000)},
+  look(a,b){yaw=a;pitch=b}, fire(on){shootButton(0,!!on)}, setFly(v){flying=v},state:()=>({mode,suit,cinematic:cinema.active,cinema:cinema.id,cinemaTime:cinema.time,chain:flow.chain,overdrive:flow.overdrive,score:flow.score,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,load,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
  if(!stepping)requestAnimationFrame(frame)
 }
 launch()
