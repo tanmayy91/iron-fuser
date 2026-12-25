@@ -45,6 +45,8 @@ import {pilotActions} from './pilot-actions.js'
 import {createHall} from './hall.js'
 import {createGantry} from './gantry.js'
 import {createJarvisVisor} from './jarvis-visor.js'
+import {enhanceCity} from './city-enhance.js'
+import {createSwinger} from './swinger.js'
 async function launch(){
  const bootBar=by('bootBar'),bootLabel=by('bootLabel'),bootPct=by('bootPct'),bootTrack=by('bootProgress')
  const setBoot=async(pct,label)=>{
@@ -61,6 +63,8 @@ async function launch(){
  const {scene,camera}=view
  await setBoot(34,'Building city & harbor geometry')
  const city=createCity(scene),blocks=createBuildings(scene,city.lots),hero=createHero(scene)
+ const cityEnhance=enhanceCity(scene,city.lots)
+ const swinger=createSwinger(scene)
  view.weather.city(city,blocks)
  const port=harbor(scene)
  const works30=works(scene)
@@ -89,16 +93,86 @@ async function launch(){
  let lighting=null
  function setLighting(value){
    lighting=value
-   const sunset=lighting??launchAssist
-   view.sunset(sunset)
-   const label=lighting==null?'Auto':sunset?'Sunset':'Day'
+   const modeVal=lighting==null?(launchAssist?true:false):lighting
+   view.sunset(modeVal)
+   const label=lighting==null?'Auto':lighting==='night'?'Night':modeVal?'Sunset':'Day'
    by('lightMode').querySelector('span').textContent=label
    by('lightMode').setAttribute('aria-label','City light · '+label)
-   by('lightMode').title='City light [N] · '+label+' · Auto selects sunset at the launch deck'
-   by('lightMode').classList.toggle('evening',!!lighting)
-   if(mode==='play')notify(sunset?'Sunset':'Daylight',1.14)
+   by('lightMode').title='City light [N] · '+label+' · Cycles Auto → Sunset → Night → Day'
+   by('lightMode').classList.toggle('evening',lighting===true||lighting==='night')
+   by('lightMode').dataset.light=lighting==='night'?'night':modeVal?'sunset':'day'
+   cityEnhance.update(time,view.night,view.dusk)
+   if(mode==='play')notify(label==='Auto'?(modeVal?'Sunset':'Daylight'):label,1.14)
    if(mode==='pause')view.render(time,pos,0,0,vel)
  }
+ let heroType='iron'
+ let swingState={swinging:false,zipping:false,diving:false,wallRun:false,label:'Ready'}
+ function syncCharButtons(){
+   document.body.classList.toggle('hero-swinger',heroType==='swinger')
+   document.querySelectorAll('#charSwitch [data-hero]').forEach(b=>{
+     b.setAttribute('aria-pressed',String(b.dataset.hero===heroType))
+   })
+   const pauseSuitEl=by('pauseSuit')
+   if(pauseSuitEl&&heroType==='swinger'){
+     pauseSuitEl.textContent='Web-Swinger · Acrobat / Grappler'
+   }else if(pauseSuitEl){
+     pauseSuitEl.textContent=String(suit+1).padStart(2,'0')+' / '+suits.length+' · '+kit.title+' — '+kit.spec
+   }
+   const hBtn=document.querySelector('#touchQuick33 [data-touch="Backquote"] span')
+   if(hBtn)hBtn.textContent=heroType==='swinger'?'Suit':'Swing'
+   const tMain=document.querySelector('#touch33 [data-bank="main"]')
+   if(tMain){
+     const l=tMain.querySelector('[data-touch="Space"] span')
+     const b=tMain.querySelector('[data-touch="ShiftLeft"] span')
+     const d=tMain.querySelector('[data-touch="KeyC"] span')
+     if(l)l.textContent=heroType==='swinger'?'Swing':'Lift'
+     if(b)b.textContent=heroType==='swinger'?'Zip':'Boost'
+     if(d)d.textContent=heroType==='swinger'?'Dive':'Lower'
+   }
+ }
+ function setHeroType(next,silent=false){
+   if(next!=='iron'&&next!=='swinger')next=heroType==='iron'?'swinger':'iron'
+   if(heroType===next&&!silent)return
+   heroType=next
+   swinger.reset()
+   gear.release(true)
+   if(mode==='home'){
+     if(heroType==='swinger'){
+       hero.root.visible=false
+       bay.scene.add(swinger.root)
+       swinger.root.visible=true
+       by('suitName').textContent='WEB-SWINGER'
+       by('suitLabel').textContent='HERO 02'
+       by('spec').textContent='Swing · Zip · Dive'
+     }else{
+       swinger.root.visible=false
+       bay.scene.add(hero.root)
+       hero.root.visible=true
+       setSuit(suit,true)
+     }
+   }else{
+     if(heroType==='swinger'){
+       hero.root.visible=false
+       scene.add(swinger.root)
+       swinger.root.visible=true
+       flying=false;diving=false
+       by('suitHud').textContent='WEB-SWINGER'
+       if(!silent)notify('Web-Swinger active · Hold Space to swing · Shift to zip',1.8)
+     }else{
+       swinger.root.visible=false
+       scene.add(hero.root)
+       hero.root.visible=true
+       flying=true
+       by('suitHud').textContent=kit.title.toUpperCase()
+       if(!silent)notify(kit.title+' armor active',1.2)
+     }
+   }
+   syncCharButtons()
+   if(!silent)sound.click()
+ }
+ document.querySelectorAll('#charSwitch [data-hero]').forEach(btn=>{
+   btn.onclick=()=>setHeroType(btn.dataset.hero)
+ })
  let suitTime=-1,latchIndex=0
  function suitUp(){
    if(mode!=='home'||bay.isOverview)return
@@ -615,11 +689,21 @@ async function launch(){
    sound.init();sound.click()
    clearKeys()
    if(mode==='home'){
-     lockSuit();overview(false);scene.add(hero.root);camera.clearViewOffset();camera.fov=61
+     lockSuit();overview(false);camera.clearViewOffset();camera.fov=61
      hero.setSuit(suit)
      document.body.classList.remove('inspecting')
      scene.userData.speedLines=0;by('flash').style.opacity=0
-     hero.root.visible=true;grab=null
+     if(heroType==='swinger'){
+       hero.root.visible=false
+       scene.add(swinger.root);swinger.root.visible=true
+       by('suitHud').textContent='WEB-SWINGER'
+     }else{
+       swinger.root.visible=false
+       scene.add(hero.root);hero.root.visible=true
+       by('suitHud').textContent=kit.title.toUpperCase()
+     }
+     grab=null
+     syncCharButtons()
    }
    if(route||patrol||invade)practiceStart=false
    else if(mode==='home'||renew&&practice)practiceStart=practice
@@ -658,9 +742,17 @@ async function launch(){
    by('course').querySelector('small').textContent='Race the clock'
    by('course').querySelector('span').textContent='Gate run'
    scene.userData.speedLines=0;by('flash').style.opacity=0
-   bay.scene.add(hero.root);hero.root.visible=true
+   swinger.reset()
+   if(heroType==='swinger'){
+     hero.root.visible=false
+     bay.scene.add(swinger.root);swinger.root.visible=true
+   }else{
+     swinger.root.visible=false
+     bay.scene.add(hero.root);hero.root.visible=true
+   }
    by('zoom').lastElementChild.textContent='Inspect suit'
    zoom=zoomTarget=0;displayYaw=2.76
+   syncCharButtons()
    sound.update(false,0,0,false)
  }
  const manual=makeManual({mode:()=>mode,pause,play,click:()=>sound.click(),alive:()=>!actions.dead})
@@ -787,7 +879,7 @@ async function launch(){
    if(n>=0&&suit!==n)setSuit(n)
  }
  by('inspect').onlostpointercapture=()=>grab=null
- by('lightMode').onclick=()=>{setLighting(lighting==null?true:lighting?false:null);sound.click()}
+ by('lightMode').onclick=()=>{setLighting(lighting==null?true:lighting===true?'night':lighting==='night'?false:null);sound.click()}
  function confirmSuit(){
    if(mode!=='home'||!bay.isOverview)return
    overview(false);sound.click();by('start').focus({preventScroll:true})
@@ -927,7 +1019,8 @@ async function launch(){
    if(k==='KeyH'){manual.open();return}
    if(k==='KeyM'){mute();return}
    if(k==='KeyO'){if(!e.repeat)changeWeather();return}
-   if(k==='KeyN'){if(mode==='play')setLighting(!view.dusk);else by('lightMode').click();return}
+   if(k==='KeyN'){if(mode==='play')setLighting(lighting===true?'night':lighting==='night'?false:true);else by('lightMode').click();return}
+   if(k==='Backquote'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setHeroType();return}
    if(mode==='home'&&k==='KeyY'){suitUp();return}
    if(mode==='home'&&k==='KeyB'){setRosterOpen(rosterEl?.hidden);return}
    if(mode==='home'&&k==='Escape'&&rosterEl&&!rosterEl.hidden){setRosterOpen(false);return}
@@ -1163,6 +1256,43 @@ async function launch(){
    const look=+pressed('ArrowLeft')-pressed('ArrowRight')
    yaw+=look*dt*1.96+aero.reversal(dt)
    pitch=clamp(pitch+(+pressed('ArrowUp')-pressed('ArrowDown'))*dt*1.46,-1.43,1.43)
+   if(heroType==='swinger'){
+     flying=false
+     heading.copy(direction(yaw,pitch));lateral.set(Math.cos(yaw),0,-Math.sin(yaw))
+     const gY=land.ground(pos.x,pos.z)+.021
+     swingState=swinger.stepPhysics(dt,{
+       pos,vel,yaw,pitch,forward,side,
+       holdSwing:pressed('Space'),
+       dive:pressed('KeyC','ControlLeft','KeyE'),
+       zipWant:pressed('ShiftLeft','ShiftRight'),
+       landed,
+       anchors:cityEnhance.anchors,
+       trace,
+       groundY:gY
+     })
+     diving=swingState.diving
+     boost=damp(boost,swingState.zipping?1:swingState.swinging?.38:0,8,dt)
+     turn=damp(turn,0,7,dt)
+     bank=damp(bank,(turn-side*.42+look*.32)*(swingState.swinging?1.25:.35),7,dt)
+     const delta=vel.clone().multiplyScalar(dt)
+     if(delta.lengthSq()>1e-10){
+       const v=delta.clone().normalize(),len=delta.length()
+       const hit=trace(pos.clone().addScaledVector(up,.95),v,len+.02,.36,false,true)
+       if(!hit)pos.add(delta)
+       else{
+         pos.addScaledVector(v,Math.max(0,hit.distance-.012))
+         const into=Math.min(0,vel.dot(hit.normal))
+         vel.addScaledVector(hit.normal,-into)
+         if(hit.normal.y>.65)landed=true
+       }
+     }
+     const minY=land.ground(pos.x,pos.z)+.021
+     if(pos.y<=minY+.03){pos.y=minY;if(vel.y<0)vel.y=0;landed=true}else landed=false
+     pos.x=clamp(pos.x,-1200,1200);pos.z=clamp(pos.z,-1400,1200)
+     shotDelay-=dt;ramDelay-=dt;shockCD-=dt;ramTargetCD-=dt
+     lastSpeed=vel.length()
+     return
+   }
    if(!document.pointerLockElement&&(mouseEdgeX||mouseEdgeY)){
      const ctrl=model.controls,sens=ctrl.sensitivity||1,inv=ctrl.invertY?-1:1
      lookMove(mouseEdgeX*dt*820*sens,mouseEdgeY*dt*520*sens*inv)
@@ -1427,6 +1557,12 @@ async function launch(){
  function pose(dt){
    hero.root.position.copy(pos);hero.root.rotation.y=yaw
    if(mode==='home'){
+     if(heroType==='swinger'){
+       hero.root.visible=false
+       swinger.root.visible=true
+       swinger.updatePose(dt,{time,pos:new V(0,.028,0),yaw:displayYaw+.045*Math.sin(time*.47)+.18*poseFlash,vel:new V(),landed:true,showcase:true})
+       return
+     }
      hero.root.position.set(0,.028,0)
      hero.root.rotation.y=displayYaw+.045*Math.sin(time*.47)+.18*poseFlash
      if(suitTime>=0){
@@ -1435,6 +1571,15 @@ async function launch(){
        if(suitTime>=assemblyDuration)lockSuit()
      }
      hero.update(dt,{time,suit,showcase:true,inspection:zoom,fly:1,assembly:suitTime})
+     return
+   }
+   if(heroType==='swinger'){
+     hero.root.visible=false
+     swinger.root.visible=true
+     if((lmb||queuedShot)&&!rmb&&shotDelay<=0&&actions.canFire&&!winding&&mode==='play'){
+       sound.prime(hand%2);winding=queuedShot=true;shotDelay=.051
+     }
+     swinger.updatePose(dt,{time,pos,yaw,vel,landed,dive:swingState.diving})
      return
    }
    // Arm the wrist before emitting the bolt. Keep a short tap until contact.
@@ -1590,7 +1735,8 @@ async function launch(){
        return
      }
      camera.position.addScaledVector(lateral,vibX).addScaledVector(up,vibY).addScaledVector(heading,vibZ)
-     hero.root.visible=d>.78
+     if(heroType==='swinger')swinger.root.visible=d>.78
+     else hero.root.visible=d>.78
      camera.rotation.set(pitch-rise-0.0405*runwayLens+camShake*Math.sin(shakeTime*83)*.047+vibY*.72,yaw+vibX*.7,rollAngle,'YXZ')
      if(pass>.001){
        const saved=camera.quaternion.clone()
@@ -1657,8 +1803,8 @@ async function launch(){
    const axis=invasion.active?camera.getWorldDirection(new V()):heading
    const sight=actions.sight(camera.position,axis,invasion.active?1560:680)
    const end=sight?sight.point:camera.position.clone().addScaledVector(axis,660)
-   const emitter=rotary?hero.spine.getObjectByName('cascade'):orb?hero.limbs[hand%2].elbow.getObjectByName('bracer'):null
-   const a=emitter?emitter.localToWorld(new V(0,0,rotary?-.34:0)):hero.palms[hand%2].getWorldPosition(new V())
+   const emitter=heroType==='swinger'?null:rotary?hero.spine.getObjectByName('cascade'):orb?hero.limbs[hand%2].elbow.getObjectByName('bracer'):null
+   const a=heroType==='swinger'?swinger.wrists[hand%2].getWorldPosition(new V()):emitter?emitter.localToWorld(new V(0,0,rotary?-.34:0)):hero.palms[hand%2].getWorldPosition(new V())
    const d=end.clone().sub(a).normalize()
    if(orb){
      const orbAmbush=consumeAmbush()
@@ -1711,7 +1857,7 @@ async function launch(){
    setText(by('alt'),Math.round(Math.max(0,pos.y+5)))
    by('charge').style.transform='scaleX('+power+')'
    by('charge').style.background=lockedOut?'#ff7626':''
-   setText(by('stance'),(acro.name||aero.label||actions.label||(gear.latched?'Tether':null)||(glidePose>.45?'Skid':null)||(diving?'Diving':flying?(wingCarry?'Glide':boost>.36?'Boost':vel.length()>3?'Flight':'Hover'):(landed?'Ground':'Free fall'))).toUpperCase())
+   setText(by('stance'),(heroType==='swinger'?swingState.label:(acro.name||aero.label||actions.label||(gear.latched?'Tether':null)||(glidePose>.45?'Skid':null)||(diving?'Diving':flying?(wingCarry?'Glide':boost>.36?'Boost':vel.length()>3?'Flight':'Hover'):(landed?'Ground':'Free fall')))).toUpperCase())
    by('pulse').classList.toggle('hot',lmb&&!rmb);by('laser').classList.toggle('hot',rmb)
    by('burst').classList.toggle('hot',shockCD>3.12)
    setText(by('burst').lastElementChild,shockCD>0?shockCD.toFixed(1):'Q')
@@ -1783,7 +1929,9 @@ async function launch(){
        targets.push({x:gantry.position.x,y:gantry.position.y+1.2,z:gantry.position.z,label:'STARK GANTRY',kind:'friendly'})
      visor.update({kit,pos,yaw,pitch,roll:bank*.22,speed:vel.length(),accel:cameraAccel,hp:combatStats.hp,power,flying,camo:stealthCamoOn,drones:rescueDroneTime>0,turret:autoTurretTime>0,targets})
    }
-   scene.userData.speedLines=boost*boost;by('flash').style.opacity=glare
+   const speedRatio=clamp((vel.length()-24)/44,0,1)
+   scene.userData.speedLines=Math.max(boost*boost,diving?.88:0,heroType==='swinger'&&swinger.zipping?.96:0,speedRatio*speedRatio*.82)
+   by('flash').style.opacity=glare
    const lockTarget=(actions.incidents.active||invasion.active)&&actions.assist(eye(),heading,140,.92)
    by('reticle').style.borderColor=lockTarget?'#ffbd52':'#ffffffd0'
    by('reticle').style.opacity=String((1-plantView)*(1-orbit)*(1-tracking*(1-Math.max(aim,fire))))
@@ -1926,6 +2074,7 @@ async function launch(){
      stats.update(dt,flying,landed,port.carry)
      debris.update(dt,camera)
      sound.update(flying,vel.length(),boost,mode==='play',{spill:works30.flood.open?Math.max(0,1-Math.hypot(pos.x-858,pos.z+1116)/260):0,laser:rmb&&suit!==26&&actions.canFire,pulse:lmb&&!rmb&&actions.canFire,flame:actions.state.action==='flame',stride:hero.stridePhase,drift:aero.drift,dive:+diving,roll:aero.roll,turn,grounded:landed,suit,altitude:pos.y,action:actions.state.action,vertical:vel.y,charge:Math.max(deckLoad,Math.min(1,preload/.105)),cover:roofTone,glide:wingCarry,runway:launchAssist&&pressed('ShiftLeft','ShiftRight')&&pressed('KeyW')})
+     cityEnhance.update(time,view.night,view.dusk)
      view.render(time,pos,Math.min(1,vel.length()/110),turn,vel)
    }
    if(!stepping)requestAnimationFrame(frame)

@@ -177,7 +177,7 @@ body:not([data-mode=boot]) #bootScreen{
   margin:0 auto;padding:12px 32px;border:0;border-radius:0;clip-path:var(--vs-cut);
   background:var(--vs-sunset);color:#170a09;
   font:800 16px/1 Display,sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:italic;
-  box-shadow:0 8px 24px rgba(255,107,107,0.34);
+  box-shadow:none;
   transition:transform .14s var(--vs-ease),filter .16s;
 }
 #reloadApp:is(:hover,:focus-visible){filter:brightness(1.08);transform:translateY(-1px)}
@@ -334,7 +334,7 @@ body[data-mode=pause] #menu{
 #menu .intro .actions button::before{
   content:"";position:absolute;left:0;top:0;bottom:0;width:3.5px;z-index:2;
   background:var(--btn-accent);
-  box-shadow:0 0 12px color-mix(in srgb,var(--btn-accent) 72%,transparent);
+  box-shadow:none;
   transition:width .18s var(--vs-ease),filter .18s;
 }
 /* Diagonal metallic light sweep on hover */
@@ -416,14 +416,13 @@ body[data-mode=pause] #menu{
   padding:8px 15px 8px 14px;margin-bottom:4px;
   border:0;clip-path:var(--vs-cut);
   background:linear-gradient(108deg,#ffea9f 0%,#ffad47 45%,#ff5266 100%);
-  box-shadow:inset 0 2px 0 rgba(255,255,255,0.68),inset 0 -3px 0 rgba(112,24,18,0.42),0 12px 30px rgba(255,94,108,0.34);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,0.6),inset 0 -3px 0 rgba(112,24,18,0.4);
   color:#180908;
   font:800 clamp(19px,2.7vh,25px)/1 Display,Impact,sans-serif;
   letter-spacing:.09em;font-style:italic;
-  filter:drop-shadow(0 10px 22px rgba(255,90,104,0.32));
 }
 #menu .intro .actions #start::before{
-  width:5px;background:#fff4d0;box-shadow:0 0 14px rgba(255,255,255,0.65);
+  width:5px;background:#fff4d0;box-shadow:none;
 }
 #menu .intro .actions #start::after{
   background:linear-gradient(108deg,transparent 34%,rgba(255,255,255,0.42) 50%,transparent 66%);
@@ -432,7 +431,7 @@ body[data-mode=pause] #menu{
   width:32px;height:32px;
   background:linear-gradient(145deg,#2a1414,#120708);
   border:1px solid rgba(255,232,180,0.4);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 2px 8px rgba(0,0,0,0.35);
+  box-shadow:none;
   color:#ffd982;
 }
 #menu .intro .actions #start i svg{width:19px;height:19px}
@@ -441,8 +440,7 @@ body[data-mode=pause] #menu{
 #menu .intro .actions #start .act-chev{opacity:1;color:#180908;width:17px;height:17px;transform:none}
 #menu .intro .actions #start:is(:hover,:focus-visible){
   background:linear-gradient(108deg,#fff2bd 0%,#ffc15c 46%,#ff6a78 100%);
-  box-shadow:inset 0 2px 0 rgba(255,255,255,0.85),inset 0 -3px 0 rgba(112,24,18,0.35);
-  filter:drop-shadow(0 12px 28px rgba(255,107,107,0.48));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,0.8),inset 0 -3px 0 rgba(112,24,18,0.35);
   color:#120605;transform:translateX(4px) scale(1.01);
 }
 #menu .intro .actions #start:is(:hover,:focus-visible) i{
@@ -639,7 +637,7 @@ body.overview #menu #equipArmor{
   height:40px;padding:0 22px;border:0;border-radius:0;clip-path:var(--vs-cut);
   background:var(--vs-sunset);color:#170a09;
   font:800 16px/1 Display,Impact,sans-serif;letter-spacing:.09em;font-style:italic;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),0 8px 24px rgba(255,107,107,0.38);
+  box-shadow:none;
 }
 body.overview #menu #equipArmor kbd{
   padding:2px 5px;border-radius:2px;background:rgba(23,10,9,0.16);border:1px solid rgba(23,10,9,0.3);color:#170a09;box-shadow:none;
@@ -700,7 +698,7 @@ body.overview #menu #equipArmor kbd{
   width:100%;height:50px;border:0;border-radius:0;clip-path:var(--vs-cut);
   background:var(--vs-sunset);color:#170a09;
   font:800 18px/1 Display,sans-serif;letter-spacing:.09em;font-style:italic;
-  box-shadow:inset 0 2px 0 rgba(255,255,255,0.6),0 10px 28px rgba(255,107,107,0.36);
+  box-shadow:none;
   transition:transform .14s var(--vs-ease),filter .16s;
 }
 #ko #retry:is(:hover,:focus-visible){filter:brightness(1.08);transform:translateY(-1px)}
@@ -1304,38 +1302,221 @@ body.touch33 #hud .equip>div,
 body.touch33 #race{
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-body.touch33 #touch33 button{
-  background:linear-gradient(150deg,rgba(26,15,36,0.86),rgba(10,6,16,0.9));
-  border:1px solid rgba(255,235,220,0.28);
-  color:#fff8f2;
-  box-shadow:inset 0 1px 0 rgba(255,244,236,0.16),0 4px 12px rgba(0,0,0,0.38);
+/* ==========================================================================
+   14. AAA ANDROID GAME TOUCH CONTROLS (Ergonomic Radial Glass Rings)
+   ========================================================================== */
+/* Keep #race clear of top-right quick pills + Pause circle */
+body.touch33 #race{
+  top:calc(var(--tt) + 44px);
+  right:var(--tr);
 }
-body.touch33 #touch33 svg{color:#9deaff}
-body.touch33 #touch33 :is([data-touch="Fire"],[data-touch="Laser"]){
-  border-color:rgba(255,184,77,0.72);
-  background:linear-gradient(145deg,rgba(92,46,28,0.88),rgba(24,12,20,0.92));
-  box-shadow:inset 0 1px 0 rgba(255,232,180,0.28),0 0 14px rgba(255,120,80,0.22);
+
+/* Pause button: sleek light translucent glass ring */
+body.touch33 #touch33 [data-touch="Pause"]{
+  width:38px;height:38px;border-radius:50%;
+  background:rgba(10,14,24,0.34);
+  border:1.5px solid rgba(255,255,255,0.42);
+  box-shadow:none;
 }
-body.touch33 #touch33 :is([data-touch="Fire"],[data-touch="Laser"],[data-touch="ShiftLeft"]) svg{
-  color:#ffd982;
+body.touch33 #touch33 [data-touch="Pause"] svg{
+  width:18px;height:18px;color:#fff;stroke-width:2.6;
+  filter:none;
+}
+
+/* Move HUD / VISOR / SUIT quick toggles to top-right beside Pause (frees the whole sky!) */
+body.touch33 #touchQuick33{
+  top:1px;bottom:auto;right:46px;
+  gap:6px;align-items:center;justify-content:flex-end;
+}
+body.touch33 #touchQuick33 button{
+  height:36px;min-width:36px;width:auto;padding:0 11px;
+  flex-direction:row;gap:5px;border-radius:999px;
+  background:rgba(10,14,24,0.34);
+  border:1px solid rgba(255,255,255,0.34);
+  box-shadow:none;
+  color:#fff;font:700 9.5px/1 Type,Arial,sans-serif;letter-spacing:.08em;
+  text-shadow:0 1px 2px rgba(0,0,0,0.65);
+}
+body.touch33 #touchQuick33 button svg{
+  width:14px;height:14px;color:#fff;
+  filter:none;
+}
+body.touch33 #touchQuick33 button:is([data-touch="ArrowLeft"],[data-touch="ArrowRight"]){
+  width:36px;padding:0;border-radius:50%;
+}
+body.touch33 #touchQuick33 button:is([data-touch="ArrowLeft"],[data-touch="ArrowRight"]) span{display:none}
+body.touch33 #touchQuick33 button.suit-ready{
+  border-color:rgba(255,204,102,0.82);
+  background:rgba(36,24,14,0.46);
+  box-shadow:none;
+}
+body.touch33 #touchQuick33 button.suit-ready svg{color:#ffe09e}
+
+/* Base crisp translucent circle style for ALL combat/flight touch buttons (no glow) */
+body.touch33 #touch33 [data-bank] button{
+  border-radius:50%;
+  background:rgba(10,14,24,0.32);
+  border:1.5px solid rgba(255,255,255,0.36);
+  box-shadow:none;
+  color:rgba(255,255,255,0.96);
+  font:700 8px/1 Type,Arial,sans-serif;letter-spacing:.07em;
+  text-shadow:0 1px 3px rgba(0,0,0,0.75);
+  gap:2px;
+  transition:transform 80ms cubic-bezier(.2,1,.3,1),background 100ms,border-color 100ms;
+}
+body.touch33 #touch33 [data-bank] button svg{
+  width:46%;height:46%;color:#fff;stroke-width:1.9;
+  filter:drop-shadow(0 1px 4px rgba(0,0,0,0.75));
+}
+body.touch33 #touch33 [data-bank] button span{
+  opacity:.86;line-height:1;
+}
+
+/* Ergonomic Right-Thumb Radial Arc for Main Bank (replaces stiff 3x3 grid!) */
+body.touch33 #touch33 [data-bank="main"]{
+  display:block;
+  position:absolute;right:0;bottom:0;
+  width:218px;height:212px;
+  pointer-events:none;
+}
+body.touch33 #touch33 [data-bank="main"][hidden]{display:none!important}
+body.touch33 #touch33 [data-bank="main"] button{position:absolute}
+
+/* Hero Primary Trigger — PULSE (Fire) anchored snugly bottom-right */
+body.touch33 #touch33 [data-bank="main"] [data-touch="Fire"]{
+  right:4px;bottom:4px;
+  width:76px;height:76px;
+  border:2px solid rgba(255,212,120,0.88);
+  background:rgba(48,32,16,0.44);
+  box-shadow:none;
+}
+body.touch33 #touch33 [data-bank="main"] [data-touch="Fire"] svg{
+  width:44%;height:44%;color:#ffe9b0;stroke-width:2;
+}
+body.touch33 #touch33 [data-bank="main"] [data-touch="Fire"] span{
+  font-size:8.5px;color:#fff2cf;letter-spacing:.1em;
+}
+
+/* Secondary Heavy Attack — BEAM (Laser) hugging Pulse arc */
+body.touch33 #touch33 [data-bank="main"] [data-touch="Laser"]{
+  right:92px;bottom:24px;
+  width:56px;height:56px;
+  border:1.8px solid rgba(255,190,104,0.75);
+  background:rgba(38,24,14,0.42);
+  box-shadow:none;
+}
+body.touch33 #touch33 [data-bank="main"] [data-touch="Laser"] svg{color:#ffdfa0}
+
+/* Melee — STRIKE along lower thumb sweep */
+body.touch33 #touch33 [data-bank="main"] [data-touch="KeyJ"]{
+  right:158px;bottom:8px;
+  width:50px;height:50px;
+}
+
+/* Shield — GUARD inner-left curve */
+body.touch33 #touch33 [data-bank="main"] [data-touch="KeyK"]{
+  right:154px;bottom:68px;
+  width:46px;height:46px;
+  border-color:rgba(155,232,255,0.58);
+}
+body.touch33 #touch33 [data-bank="main"] [data-touch="KeyK"] svg{color:#ccf4ff}
+
+/* Afterburner — BOOST upper-center of thumb arc */
+body.touch33 #touch33 [data-bank="main"] [data-touch="ShiftLeft"]{
+  right:74px;bottom:92px;
+  width:54px;height:54px;
+  border:1.8px solid rgba(125,232,255,0.75);
+  background:rgba(12,26,38,0.4);
+  box-shadow:none;
+}
+body.touch33 #touch33 [data-bank="main"] [data-touch="ShiftLeft"] svg{color:#d8f8ff}
+
+/* Altitude Rocker — LIFT & LOWER cleanly stacked along far-right edge */
+body.touch33 #touch33 [data-bank="main"] [data-touch="Space"]{
+  right:14px;bottom:146px;
+  width:46px;height:46px;
+}
+body.touch33 #touch33 [data-bank="main"] [data-touch="KeyC"]{
+  right:14px;bottom:92px;
+  width:46px;height:46px;
+}
+body.touch33 #touch33 [data-bank="main"] :is([data-touch="Space"],[data-touch="KeyC"]) svg{
+  width:44%;height:44%;
+}
+body.touch33 #touch33 [data-bank="main"] :is([data-touch="Space"],[data-touch="KeyC"]) span{
+  font-size:7px;letter-spacing:.05em;
+}
+
+/* Sub-menu Triggers — SKILLS & MOVES compact inner arc circles */
+body.touch33 #touch33 [data-bank="main"] [data-touch="@skills"]{
+  right:142px;bottom:126px;
+  width:42px;height:42px;
+  border-color:rgba(255,220,160,0.42);
+}
+body.touch33 #touch33 [data-bank="main"] [data-touch="@moves"]{
+  right:86px;bottom:158px;
+  width:42px;height:42px;
+  border-color:rgba(190,235,255,0.42);
+}
+body.touch33 #touch33 [data-bank="main"] :is([data-touch="@skills"],[data-touch="@moves"]) span{
+  font-size:6.5px;
+}
+
+/* Sub-banks (Skills / Moves / Tactics / Nano): clean airy glass ring grid */
+body.touch33 #touch33 [data-bank]:not([data-bank="main"]){
+  gap:8px;right:4px;bottom:4px;
+  grid-template-columns:repeat(3,52px);
+}
+body.touch33 #touch33 [data-bank]:not([data-bank="main"]) button{
+  width:52px;height:52px;
+}
+body.touch33 #touch33 [data-bank] [data-touch="@main"]{
+  border-color:rgba(255,140,140,0.58);
+  background:radial-gradient(circle at 32% 28%,rgba(255,100,112,0.26),rgba(14,10,18,0.42) 72%);
+}
+body.touch33 #touch33 [data-bank] [data-meter$="Skill"]{
+  border-color:rgba(255,204,110,0.58);
+}
+
+/* Clean Tactile Press & Active States (zero glow) */
+body.touch33 #touch33 button.held{
+  transform:scale(.9)!important;
+  border-color:#fff!important;
+  background:rgba(255,255,255,0.28)!important;
+  box-shadow:none!important;
 }
 body.touch33 #touch33 button.charged,
-body.touch33 #touch33 button.held,
 body.touch33 #touchQuick33 button.active{
-  background:linear-gradient(135deg,#ffac4b,#ff5e6c);
-  border-color:#fff0c2;color:#170a09;
-  box-shadow:0 0 16px rgba(255,120,90,0.45);
+  background:rgba(255,184,77,0.34)!important;
+  border-color:#ffd982!important;color:#fff!important;
+  box-shadow:none!important;
 }
-body.touch33 #touch33 button.charged svg,
 body.touch33 #touch33 button.held svg,
-body.touch33 #touchQuick33 button.active svg{color:#170a09}
+body.touch33 #touch33 button.charged svg,
+body.touch33 #touchQuick33 button.active svg{color:#fff!important}
+
+/* Dynamic Left Virtual Thumbstick (crisp flat ring, zero glow) */
 body.touch33 #stick33{
-  background:radial-gradient(circle,rgba(255,184,77,0.18) 0 10%,rgba(12,7,18,0.62) 12% 62%,rgba(125,232,255,0.22) 64% 66%,rgba(10,5,16,0.52) 68%);
-  border-color:rgba(255,235,220,0.48);
+  background:rgba(10,14,24,0.24);
+  border:1.5px solid rgba(255,255,255,0.42);
+  box-shadow:none;
 }
+body.touch33 #stick33:before{border-color:rgba(255,255,255,0.75)}
 body.touch33 #stick33 i{
-  background:radial-gradient(circle,rgba(255,214,122,0.92),rgba(255,112,96,0.82));
-  border-color:#fff4dc;box-shadow:0 0 14px rgba(255,140,80,0.48);
+  background:rgba(255,255,255,0.82);
+  border:1.5px solid #fff;
+  box-shadow:none;
+}
+body.touch33 #stick33.boost{border-color:#ffd378;box-shadow:none}
+body.touch33 #stick33.boost i{background:#ffbd59;border-color:#fff4d0}
+body.touch33 #stick33.boost:before{border-color:#ffd378}
+
+/* Ultra-tiny phone width safety (< 640px wide landscape or small portrait) */
+@media(max-width:640px){
+  body.touch33 #touch33 [data-bank="main"]{transform:scale(.9);transform-origin:bottom right}
+  body.touch33 #touchQuick33 button{height:32px;padding:0 9px;font-size:8.5px}
+  body.touch33 #touch33 [data-touch="Pause"]{width:34px;height:34px}
+  body.touch33 #touchQuick33{right:40px;gap:4px}
 }
 
 /* Compact HUD & Visor on short mobile landscape / narrow viewports */
@@ -1359,3 +1540,61 @@ body.touch33 #stick33 i{
   .boot-rings .ring-outer,.boot-rings .ring-mid,.boot-rings .core-eye,.boot-glow{animation:none!important}
   #bootScreen,#bootBar,.spec-track i,#menu .intro .actions button::after,.vw-track i{transition:none!important}
 }
+
+/* ==========================================================================
+   15. DUAL-CHARACTER SWITCHER & NIGHT MODE (STRICT ZERO GLOW)
+   ========================================================================== */
+#charSwitch{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px;
+  margin-bottom:10px;
+  background:rgba(10,12,20,0.82);
+  border:1px solid rgba(255,255,255,0.22);
+  border-radius:8px;
+  box-shadow:none;
+}
+#charSwitch button{
+  appearance:none;border:1px solid transparent;
+  background:transparent;color:rgba(240,244,252,0.72);
+  font-family:'Barlow Condensed',system-ui,sans-serif;
+  font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+  padding:6px 14px;border-radius:5px;cursor:pointer;
+  transition:background .14s ease,color .14s ease,border-color .14s ease;
+  box-shadow:none!important;filter:none!important;
+}
+#charSwitch button:hover{
+  color:#fff;background:rgba(255,255,255,0.08);
+}
+#charSwitch button[aria-pressed="true"][data-hero="iron"]{
+  background:rgba(255,184,77,0.2);
+  border-color:rgba(255,196,104,0.72);
+  color:#ffe9be;
+}
+#charSwitch button[aria-pressed="true"][data-hero="swinger"]{
+  background:rgba(220,40,68,0.26);
+  border-color:rgba(255,104,128,0.78);
+  color:#ffdbe2;
+}
+body.hero-swinger #hud .suitinfo{
+  border-left-color:#ff4560!important;
+}
+body.hero-swinger #charSwitch{
+  border-color:rgba(255,104,128,0.38);
+}
+#lightMode[data-light="night"]{
+  border-color:rgba(126,184,255,0.58)!important;
+  color:#d6e9ff!important;
+}
+body.touch33 #touchQuick33 [data-touch="Backquote"]{
+  border-color:rgba(255,112,138,0.55);
+}
+body.hero-swinger.touch33 #touchQuick33 [data-touch="Backquote"]{
+  background:rgba(220,40,68,0.32)!important;
+  border-color:#ff8ea3!important;
+  color:#fff!important;
+}
+@media(max-height:520px){
+  #charSwitch{margin-bottom:6px;padding:2px}
+  #charSwitch button{padding:4px 10px;font-size:11px}
+}
+

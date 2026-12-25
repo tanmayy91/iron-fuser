@@ -2,9 +2,9 @@ import {padGuide32} from './gamepad32.js'
 const key='aegis.settings.32'
 const levels=['low','medium','high','ultra']
 const presetValues={
- low:   [75,0,0,0,0,false,false],
- medium:[85,1,0,0,0,false,false],
- high:  [90,2,2,1,1,true,true],
+ low:   [80,0,0,0,0,false,false],
+ medium:[100,1,0,1,0,false,true],
+ high:  [100,2,2,1,1,true,true],
  ultra: [100,3,4,2,2,true,true]
 }
 const fields=['resolution','shadows','aa','reflections','clouds','occlusion','bloom']
@@ -43,7 +43,7 @@ export function readOptions(){
     if(id==='deadzone'&&(v<.04||v>.35)||id==='sensitivity'&&(v<.3||v>2.5))continue
     s[group][id]=v
   }
-  const flag='ironfuser.mobilePerf.v1'
+  const flag='ironfuser.mobilePerf.v2'
   if(isCoarse&&!localStorage.getItem(flag)){
     Object.assign(s.video,defaults('medium'))
     s.video.adaptive=true

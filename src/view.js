@@ -87,8 +87,8 @@ export async function makeView(canvas,video) {
   const rim=new T.DirectionalLight(0xa6cfff,.57);rim.position.set(1,1,-2)
   const hemi=new T.HemisphereLight(0xc4dfff,0xffdbbb,1.12)
   scene.add(sun,sun.target,rim,hemi)
-  const dusk={value:0}
-  const weather=seasonalLight(scene,sun,rim,hemi,lightDir,dusk)
+  const dusk={value:0},night={value:0}
+  const weather=seasonalLight(scene,sun,rim,hemi,lightDir,dusk,night)
   const climate={...scene.userData.climate,hazeColor:{value:scene.fog.color}}
   // A distant skyline sits past the navigable islands. Use the same
   // angular silhouette for the horizon seen beyond the water plane.
@@ -133,7 +133,7 @@ export async function makeView(canvas,video) {
   const skybox=new T.Mesh(new T.SphereGeometry(3000,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false, uniforms:{tex:{value:sky},...climate},
     vertexShader:`varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 v;uniform sampler2D tex;uniform float dusk;
+    fragmentShader:`varying vec3 v;uniform sampler2D tex;uniform float dusk,night;
     ${horizon}
     void main(){
       vec3 d=normalize(v);
@@ -141,8 +141,6 @@ export async function makeView(canvas,video) {
       float u=atan(d.x,-d.z)/6.2831853+.678;
       vec3 cloud=texture2D(tex,vec2(u,.5+max(0.,h-.047)/3.141593)).rgb;
       float glow=clamp(dot(d,sunDir),0.,1.);
-      // Scud travels in front of the high cloud field. Vary density by
-      // viewing elevation rather than dimming every point in the sky equally.
       if(storm>.01){
         float u2=u*2.-clock*.00041;
         vec3 lower=texture2D(tex,vec2(u2,.505+max(0.,h)*.285)).rgb;
@@ -163,6 +161,18 @@ export async function makeView(canvas,video) {
         duskSky+=vec3(4.,2.,.84)*smoothstep(.99951,.99991,glow)*(1.-storm);
         duskSky=mix(duskSky,blue,storm*.8);
         c=mix(c,mix(vec3(.385,.253,.309),duskSky,smoothstep(-.08,.109,d.y)),dusk);
+      }
+      if(night>.0){
+        float horizonGlow=1.-smoothstep(-.04,.46,d.y);
+        vec3 zenith=vec3(.012,.024,.068);
+        vec3 cityBounce=mix(vec3(.055,.042,.12),vec3(.14,.055,.11),.45+.4*sin(u*6.283));
+        vec3 nSky=mix(zenith,cityBounce,horizonGlow);
+        float starCell=fract(sin(dot(floor(d.xz/(max(.12,d.y))*160.),vec2(12.9898,78.233)))*43758.5453);
+        float stars=step(.9965,starCell)*smoothstep(.12,.55,d.y)*(1.-storm);
+        nSky+=vec3(.75,.85,1.)*stars*.85;
+        nSky+=vec3(.88,.93,1.)*smoothstep(.9986,.9996,glow)*(1.-storm)*1.3;
+        nSky+=cloud*vec3(.05,.07,.14)*(1.-horizonGlow*.5);
+        c=mix(c,nSky,night);
       }
       c=canopy(c,d,dusk);
       if(d.y<.16)c=mix(coast(d,dusk),c,smoothstep(.002,.16,d.y));
@@ -227,15 +237,16 @@ export async function makeView(canvas,video) {
   const last=new V(1e5,0,0)
   let ratio=1,renderScale=1,reflections=2,shadowInterval=.079,dirty=true,lastShadow=-Infinity
   function sunset(value){
-    dusk.value=+value
+    if(value==='night'){dusk.value=0;night.value=1}
+    else{night.value=0;dusk.value=+value}
     weather.apply()
     dirty=true
   }
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
-    const cap=isMobile?1.35:2
-    const budget=isMobile?850000:8294400
+    const cap=isMobile?1.75:2
+    const budget=isMobile?1550000:8294400
     renderer.setPixelRatio(Math.min(devicePixelRatio,cap,Math.sqrt(budget/(innerWidth*innerHeight)))*ratio*renderScale)
     renderer.setSize(innerWidth,innerHeight,false)
   }
@@ -380,5 +391,5 @@ export async function makeView(canvas,video) {
       renderer.setRenderTarget(target)
     }
   }
-  return {scene,camera,renderer,render,configure,sunset,warm,primePark,weather,get dusk(){return dusk.value===1},showcase:hall=>fx.render(hall,camera),shadow:()=>dirty=true,scale(s){if(s!==ratio){ratio=s;resize()}}}
+  return {scene,camera,renderer,render,configure,sunset,warm,primePark,weather,get dusk(){return dusk.value===1},get night(){return night.value===1},showcase:hall=>fx.render(hall,camera),shadow:()=>dirty=true,scale(s){if(s!==ratio){ratio=s;resize()}}}
 }

@@ -86,32 +86,33 @@ export function optics(renderer){
    vec3 warm=vec3(1.11,1.025,.929);
    float lum=dot(c,vec3(.2126,.7152,.0722));
    c*=mix(cool,warm,smoothstep(.044,.69,lum));
-   c=mix(vec3(lum),c,1.08);
+   c=mix(vec3(lum),c,1.15);
    if(weather>=0.){
      float shade=1.-smoothstep(.056,.443,lum);
      float grey=dot(c,vec3(.2126,.7152,.0722));
-     c=mix(c,vec3(grey),.043+.122*atmos.x+.052*atmos.y);
-     c*=mix(vec3(1.,1.005,1.028),vec3(.88,.996,1.073),atmos.y);
-     c*=mix(vec3(1.),vec3(1.041,.991,.948),weather*(1.-atmos.x));
-     c+=shade*vec3(.002,.003,.004);
+     c=mix(c,vec3(grey),.018+.052*atmos.x+.024*atmos.y);
+     c*=mix(vec3(1.,1.005,1.028),vec3(.89,.996,1.08),atmos.y);
+     c*=mix(vec3(1.),vec3(1.05,.99,.94),weather*(1.-atmos.x));
+     c+=shade*vec3(.002,.003,.005);
    }
 
    gl_FragColor=vec4(max(c,.0),1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
-   // Reuse the full-screen colour pass. A repeating CSS conic gradient
-   // used to rasterize a second full display on first boost.
+   // Reuse the full-screen colour pass for crisp high-speed wind streaks.
    if(speedLines>.002){
      vec2 q=v-.5;
-     float fade=smoothstep(.325,.643,length(q));
+     float fade=smoothstep(.26,.61,length(q));
      if(fade>0.){
-       float a=fract(atan(q.x*pixel.y/pixel.x,q.y)*5.729578);
-       float rays=1.-smoothstep(.0,.021,a);
-       rays+=.87*(1.-smoothstep(.0,.018,abs(a-.369)));
-       gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.804,.949,1.),.056*rays*fade*speedLines);
+       float ang=atan(q.x*pixel.y/pixel.x,q.y);
+       float a=fract(ang*6.6845+cloudTime*1.35);
+       float rays=1.-smoothstep(.0,.018,a);
+       rays+=.9*(1.-smoothstep(.0,.015,abs(fract(ang*10.504-cloudTime*2.1)-.5)));
+       rays+=.6*(1.-smoothstep(.0,.014,abs(a-.369)));
+       gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.84,.96,1.),.11*rays*fade*speedLines);
      }
    }
-   gl_FragColor.rgb+=.0105*(fract(412.219*sin(dot(gl_FragCoord.xy,vec2(71.3,124.1))))-.5);
+   gl_FragColor.rgb+=.008*(fract(412.219*sin(dot(gl_FragCoord.xy,vec2(71.3,124.1))))-.5);
  }`})
  let w=0,h=0
  let clouds=2

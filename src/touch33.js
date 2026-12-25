@@ -19,7 +19,8 @@ const glyphs={
  Repair:'M12 5v14M5 12h14',
  Meridian:'M5 5h4v4H5zm10 0h4v4h-4zM5 15h4v4H5zm10 0h4v4h-4zM9 7h6M9 17h6M7 9v6M17 9v6',
  Prev:'M15 5l-7 7 7 7',
- Next:'M9 5l7 7-7 7'
+ Next:'M9 5l7 7-7 7',
+ Hero:'M12 3a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM5 20c0-3.8 3.2-6.5 7-6.5s7 2.7 7 6.5M3 10l4 2m14-2-4 2'
 }
 function button([action,label,icon=label,id='']){
  const graphic=glyphs[icon]?'<path d="'+glyphs[icon]+'"/>':'<use href="#i-'+icon+'"/>'
@@ -79,6 +80,7 @@ function interface33(){
    '<div id="touchQuick33" aria-label="Quick features">'+
    button(['ArrowLeft','Prev','Prev'])+
    button(['ArrowRight','Next','Next'])+
+   button(['Backquote','Hero','Hero'])+
    button(['F3','HUD','Hud'])+
    button(['CapsLock','Visor','zoom'])+
    button(['@nano','Suit','core'])+
