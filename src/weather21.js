@@ -226,38 +226,40 @@ export function seasonalLight(scene,sun,rim,hemi,sunDir,dusk,night={value:0}){
     const soft=Math.min(1,.82*cloud+.28*fog),cut=1-.68*cloud-.28*fog
     const shift=.986+.014*Math.cos(elapsed*.223)
     if(dark){
-      sun.color.setHex(0x8bb6ff).lerp(key.setHex(0x6e90d8),soft*.7)
-      sun.intensity=1.45*Math.max(.35,cut)*shift
-      sun.shadow.intensity=.72-.25*soft
+      sun.color.setHex(0x86b2ff).lerp(key.setHex(0x6a8cd6),soft*.7)
+      sun.intensity=1.6*Math.max(.35,cut)*shift
+      sun.shadow.intensity=.78-.25*soft
       sun.shadow.radius=1.6+cloud*2.2
-      rim.color.setHex(0xff78a8).lerp(fill.setHex(0x58d4ff),.35)
-      rim.intensity=.68
-      scene.environmentIntensity=.34-.06*soft
-      hemi.color.setHex(0x284378).lerp(sky.setHex(0x1e2c4d),soft)
-      hemi.groundColor.setHex(0x3a1c38).lerp(ground.setHex(0x1c2638),soft)
-      hemi.intensity=.78+.18*soft
-      scene.fog.color.setHex(0x0b1224)
-        .lerp(atmosphere.setHex(0x11192e),soft)
-        .lerp(atmosphere.setHex(0x0d1626),water*.7)
-        .lerp(atmosphere.setHex(0x1b233a),fog*.65)
-      scene.fog.density=(.00056)+.00022*cloud+.00038*water+.00072*fog
+      rim.color.setHex(0xff6f9c).lerp(fill.setHex(0x52cfff),.4)
+      rim.intensity=.78
+      scene.environmentIntensity=.31-.06*soft
+      hemi.color.setHex(0x25417a).lerp(sky.setHex(0x1c2a4c),soft)
+      hemi.groundColor.setHex(0x35193a).lerp(ground.setHex(0x1a2436),soft)
+      hemi.intensity=.66+.16*soft
+      scene.fog.color.setHex(0x0a1122)
+        .lerp(atmosphere.setHex(0x10182d),soft)
+        .lerp(atmosphere.setHex(0x0c1525),water*.7)
+        .lerp(atmosphere.setHex(0x1a233a),fog*.65)
+      scene.fog.density=(.00054)+.00022*cloud+.00038*water+.00072*fog
       direction.set(-.35,.52,-.78).normalize()
     }else{
-      sun.color.setHex(late?0xffaa68:0xffe9cf).lerp(key.setHex(late?0xffcfa8:0xc8e1fb),soft*.82)
-      sun.intensity=(late?4.75:4.28)*Math.max(.18,cut)*shift
-      sun.shadow.intensity=1-.42*soft
+      // High-contrast key light with a cool steel rim: deep shadows, warm sun
+      // and saturated sky reflections on the armor, as in the reference.
+      sun.color.setHex(late?0xffae70:0xffe8ca).lerp(key.setHex(late?0xffd2aa:0xc4dffb),soft*.85)
+      sun.intensity=(late?5.5:4.95)*Math.max(.16,cut)*shift
+      sun.shadow.intensity=1-.45*soft
       sun.shadow.radius=1.2+cloud*2.4
-      rim.color.setHex(late?0xffd3a0:0xb9dcff).lerp(fill.setHex(0x9bc4eb),soft)
-      rim.intensity=(late?.48:.56)+.16*cloud
-      scene.environmentIntensity=(late?.74:.95)-.12*soft-.1*water
-      hemi.color.setHex(late?0x9fb5f5:0xc0dcff).lerp(sky.setHex(0xb4cae4),soft)
-      hemi.groundColor.setHex(late?0xf8a074:0xf2d6c0).lerp(ground.setHex(0xa8bac8),soft)
-      hemi.intensity=(late?1.14:1.06)+.36*soft-.16*water
-      scene.fog.color.setHex(late?0xc6887c:0x8fb4d4)
-        .lerp(atmosphere.setHex(late?0x7b6978:0x7892aa),soft)
-        .lerp(atmosphere.setHex(0x526b82),water*.85)
-        .lerp(atmosphere.setHex(late?0xb49692:0x9eb2c2),fog*.82)
-      scene.fog.density=(late?.00072:.00064)+.0002*cloud+.00048*water+.00105*fog
+      rim.color.setHex(late?0xffcf9c:0x90c4ff).lerp(fill.setHex(late?0xa9c0ec:0x8fb8ea),soft)
+      rim.intensity=(late?.64:.84)+.2*cloud
+      scene.environmentIntensity=(late?.72:.84)-.12*soft-.08*water
+      hemi.color.setHex(late?0x9db3f2:0xa4c8f5).lerp(sky.setHex(late?0xb4cae4:0x9fbcd8),soft)
+      hemi.groundColor.setHex(late?0xef9a6c:0xd6b596).lerp(ground.setHex(late?0xa89aa8:0x93a3b3),soft)
+      hemi.intensity=(late?1.0:.78)+.34*soft-.14*water
+      scene.fog.color.setHex(late?0xcb866c:0x7aa5d3)
+        .lerp(atmosphere.setHex(late?0x7d6a74:0x7089a1),soft)
+        .lerp(atmosphere.setHex(0x4a6580),water*.85)
+        .lerp(atmosphere.setHex(late?0xb89692:0x9db2c3),fog*.82)
+      scene.fog.density=(late?.00062:.00054)+.0002*cloud+.00046*water+.00102*fog
       direction.set(-.44,late?.24:.885,late?-.8:.62).normalize()
     }
     wind.value.set(-2.9,-1.14)

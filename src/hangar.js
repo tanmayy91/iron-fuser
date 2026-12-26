@@ -150,23 +150,25 @@ export function hangarLights(){
     const right=vec(normal.z,0,-normal.x).normalize()
     return {normal,right,up:normal.clone().cross(right),halfWidth,halfHeight,power,r,g,b}
   }
+  // Dark steel bay: cool white softboxes, a faint crimson kicker and a deep
+  // blue floor so the crimson/gold armor carries all of the warm colour.
   const sources=[
-    strip(-.74,.44,.88,.196,.45,8.1,1,.80,.62),
-    strip(-1,-.03,.22,.11,.73,2.7,1,.51,.24),
-    strip(-.63,1,-.45,.31,.16,10.6,.68,.83,1),
-    strip(.75,.35,.32,.115,.61,4.6,.7,.87,1),
-    strip(1,.2,-.68,.17,.61,7.3,.74,.91,1),
-    strip(-.85,.25,-.67,.15,.59,8.2,.71,.87,1),
-    strip(.02,1,.11,1.08,.105,9.8,.74,.88,1),
-    strip(-.19,.13,1,.62,.045,2.4,.78,.96,1),
-    strip(.22,-.65,.91,.72,.045,1.7,.58,.7,1)
+    strip(-.74,.44,.88,.196,.45,7.6,1,.88,.74),
+    strip(-1,-.03,.22,.11,.73,2.6,1,.34,.24),
+    strip(-.63,1,-.45,.31,.16,11.4,.64,.84,1),
+    strip(.75,.35,.32,.115,.61,5.4,.6,.84,1),
+    strip(1,.2,-.68,.17,.61,8.6,.58,.83,1),
+    strip(-.85,.25,-.67,.15,.59,9,.58,.83,1),
+    strip(.02,1,.11,1.08,.105,9,.68,.86,1),
+    strip(-.19,.13,1,.62,.045,2.1,.72,.95,1),
+    strip(.22,-.65,.91,.72,.045,1.5,.38,.6,1)
   ]
   const dir=vec()
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const u=((i+.5)/w-.5)*TAU,v=((j+.5)/h-.5)*PI
     dir.set(Math.cos(v)*Math.cos(u),Math.sin(v),Math.sin(u)*Math.cos(v))
-    let l=.045+.037*(dir.y+1)
-    let r=l*.78,g=l*.87,b=l*1.25
+    let l=.03+.028*(dir.y+1)
+    let r=l*.62,g=l*.8,b=l*1.28
     for(const s of sources){
       const f=dir.dot(s.normal)
       if(f<=0)continue
@@ -184,15 +186,15 @@ export function hangarLights(){
 
 export function hangar(world,hero,suits){
   const hall=new T.Scene(),rail=new T.Group(),n=suits.length
-  hall.background=new T.Color(0x0b121d)
-  hall.fog=new T.FogExp2(0x233d57,.048)
+  hall.background=new T.Color(0x050a12)
+  hall.fog=new T.FogExp2(0x0d1e33,.05)
   hall.environment=world.userData.hangarLight||hangarLights()
-  hall.environmentIntensity=.37
+  hall.environmentIntensity=.46
   hall.add(rail)
   const standard=(color,metalness=.7,roughness=.38)=>new T.MeshStandardMaterial({color,metalness,roughness})
   const lamp=(r,g,b)=>new T.MeshBasicMaterial({color:new T.Color(r,g,b)})
-  const black=standard(0x0b1118,.5),gun=standard(0x303b49),alloy=standard(0x606f82),tile=standard(0x1a2331,.35),bronze=standard(0xbc5623,.52)
-  const light=lamp(3,4.2,5.6),hot=lamp(5,1.08,.14),cold=lamp(.17,.34,.52),steel=lamp(.028,.052,.082)
+  const black=standard(0x090e15,.5),gun=standard(0x2b3644),alloy=standard(0x5a6a7e),tile=standard(0x16202d,.35),bronze=standard(0xa24e22,.52)
+  const light=lamp(2.9,4.1,5.8),hot=lamp(3.6,1.1,.22),cold=lamp(.15,.32,.54),steel=lamp(.024,.046,.078)
   const {box,drum,ring,add,bake}=workshop()
   const floor=deck()
   rail.add(floor)
@@ -350,15 +352,19 @@ export function hangar(world,hero,suits){
   }
   const station=makePodium(hall,suits,{box,ring,drum,add,bake},
     {black,gun,tile,alloy,light,cold},shadow)
-  const key=new T.DirectionalLight(0xffead2,4.4)
+  // Cool white key from camera-left, a steel-blue edge from the opposite side,
+  // a crimson kicker behind the figure and a cyan floor bounce under the arc.
+  const key=new T.DirectionalLight(0xfff0dd,4.6)
   key.position.set(-3.4,3.1,2.6)
-  const edge=new T.DirectionalLight(0xff7f73,4.9)
+  const edge=new T.DirectionalLight(0x8cc7ff,3.9)
   edge.position.set(2.1,1.7,-2.2)
-  const rim=new T.PointLight(0xff9c4a,6.4,4.8)
+  const rim=new T.PointLight(0xff4433,5.2,4.8)
   rim.position.set(-1.7,1.45,-1.05)
-  const under=new T.PointLight(0x88b4ff,1.25,2.6)
+  const under=new T.PointLight(0x7fd4ff,1.6,2.6)
   under.position.set(.03,.25,.42)
-  hall.add(key,edge,rim,under,new T.HemisphereLight(0xf6d5cf,0x2d243b,.62))
+  const kick=new T.PointLight(0x4fc3ff,2.4,5.2)
+  kick.position.set(1.9,1.7,-.9)
+  hall.add(key,edge,rim,under,kick,new T.HemisphereLight(0xe8f0ff,0x1c2536,.5))
   const dots=new T.BufferGeometry(),pts=[]
   for(let j=0;j<990;j++)pts.push(Math.random()*17-8.5,Math.random()*9-.7,Math.random()*10-8)
   dots.setAttribute('position',new T.Float32BufferAttribute(pts,3))
@@ -389,8 +395,8 @@ export function hangar(world,hero,suits){
     hall.environmentIntensity=.46+.1*overview-.12*close*(1-overview)
     const zoom=close*(1-overview)
     key.position.set(-3.4,3.1-1.75*zoom,2.6+.56*zoom)
-    key.intensity=4.4-1.1*zoom+.18*overview
-    edge.intensity=4.9-1.1*zoom+.35*overview
+    key.intensity=4.6-1.2*zoom+.25*overview
+    edge.intensity=3.9-1.0*zoom+.5*overview
 
     const sway=reduced?.matches?0:(1-overview)*(1-zoom)
     const yEye=portrait?2.04:1.53,zEye=portrait?14.6:8.67

@@ -10,5 +10,5 @@ export function flightShakeLoad({flying,speed,boost=0,drift=0,slip=0,roll=0,acce
   // Keep the airframe readable: camera movement is a subtle cockpit/chase
   // response, not handheld footage. Smooth follow and horizon stability are
   // the dominant cues; vibration is a low-amplitude secondary cue.
-  return Math.min(.24,speedLoad*.085+boostLoad*.105+turbulence*.045+Math.min(.025,Math.abs(acceleration)*.00055))
+  return Math.min(.2,speedLoad*.07+boostLoad*.09+turbulence*.04+Math.min(.022,Math.abs(acceleration)*.0005))
 }

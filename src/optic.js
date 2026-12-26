@@ -17,7 +17,7 @@ export function optics(renderer){
       for(int i=0;i<4;i++){vec2 s=vec2(float(i/2),float(i%2))-.5;
       vec3 l=texture2D(src,v+s*pixel*2.).rgb;
       float hot=max(l.b,max(l.r,l.g));
-      c+=min(l,vec3(8.))*smoothstep(.72,2.,hot);}
+      c+=min(l,vec3(8.))*smoothstep(.86,2.4,hot);}
       gl_FragColor=vec4(c*.25,1.);}`})
  const blur=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{src:{value:glow.texture},stepSize:{value:copy}},vertexShader:vert,
  fragmentShader:`varying vec2 v; uniform sampler2D src;uniform vec2 stepSize;
@@ -27,8 +27,8 @@ export function optics(renderer){
    col+=(texture2D(src,v+stepSize*5.25).rgb+texture2D(src,v-stepSize*5.25).rgb)*.039;
    gl_FragColor=vec4(col,1.);}`})
  const air=stratus(main.depthTexture)
- const lens=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{contactOn:{value:true},bloomOn:{value:true},cloudsOn:{value:true},cloudTime:{value:0},sunDir:{value:new T.Vector3()},rays:{value:new T.Matrix4()},origin:{value:new T.Vector3()},hazeColor:{value:new T.Color()},atmos:{value:new T.Vector3()},adapt:{value:0},mist:{value:air.target.texture},weather:{value:0},src:{value:main.texture},lights:{value:glow.texture},depth:{value:main.depthTexture},pixel:{value:texel},speedLines:{value:0}},vertexShader:vert,
- fragmentShader:`varying vec2 v;uniform sampler2D src,depth,lights,mist;uniform float weather,adapt,speedLines;uniform bool contactOn,bloomOn,cloudsOn;uniform vec2 pixel;
+ const lens=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{contactOn:{value:true},bloomOn:{value:true},cloudsOn:{value:true},cloudTime:{value:0},sunDir:{value:new T.Vector3()},rays:{value:new T.Matrix4()},origin:{value:new T.Vector3()},hazeColor:{value:new T.Color()},atmos:{value:new T.Vector3()},adapt:{value:0},mist:{value:air.target.texture},mistTexel:{value:new T.Vector2()},weather:{value:0},src:{value:main.texture},lights:{value:glow.texture},depth:{value:main.depthTexture},pixel:{value:texel},speedLines:{value:0}},vertexShader:vert,
+ fragmentShader:`varying vec2 v;uniform sampler2D src,depth,lights,mist;uniform float weather,adapt,speedLines;uniform bool contactOn,bloomOn,cloudsOn;uniform vec2 pixel,mistTexel;
  uniform mat4 rays;uniform vec3 origin,atmos,hazeColor,sunDir;uniform float cloudTime;
  float zAt(vec2 uv){float z=texture2D(depth,uv).r;return .07/(1.-.99998333*z);}
  float occ(float z,float s,float range){float h=(z-s)/range;return smoothstep(.015,.14,h)*(1.-smoothstep(.32,1.,h));}
@@ -49,7 +49,15 @@ export function optics(renderer){
      c*=max(.52,1.-occlusion*.135);
    }
    if(weather>=0.&&z>16.){
-     vec4 fog=cloudsOn?texture2D(mist,v)*smoothstep(16.,65.,z):vec4(0.);
+     // Four bilinear taps hide the raymarch dither when the reduced-resolution
+     // cloud buffer is upscaled to the full canvas.
+     vec4 cloudTap=vec4(0.);
+     if(cloudsOn){
+       vec2 mt=mistTexel*.78;
+       cloudTap=(texture2D(mist,v+vec2(mt.x,mt.y))+texture2D(mist,v+vec2(-mt.x,mt.y))+
+                 texture2D(mist,v+vec2(mt.x,-mt.y))+texture2D(mist,v-vec2(mt.x,mt.y)))*.25;
+     }
+     vec4 fog=cloudsOn?cloudTap*smoothstep(16.,65.,z):vec4(0.);
      c=c*(1.-fog.a)+fog.rgb;
      float f=weather*smoothstep(42.,590.,z)*(1.-smoothstep(850.,1320.,z));
      c=mix(c,c*vec3(1.13,.91,.94)+vec3(.041,.017,.024),f*.69);
@@ -81,12 +89,20 @@ export function optics(renderer){
    float radiance=dot(c,vec3(.2126,.7152,.0722));
    c*=1.+farGate*(1.9+2.35*smoothstep(.04,.5,radiance));
    c+=vec3(1.,.72,.44)*(.083*farGate+.055*adapt)*smoothstep(.15,.83,v.y);
-   if(bloomOn)c+=texture2D(lights,v).rgb*(.24+.32*adapt);
-   vec3 cool=vec3(.88,.96,1.12);
-   vec3 warm=vec3(1.11,1.025,.929);
+   if(bloomOn){
+     vec3 halo=texture2D(lights,v).rgb;
+     // Wide horizontal anamorphic streak off the emissives: reactor, eyes,
+     // repulsors and the sun all earn a thin blue-white lens flare.
+     vec3 streak=texture2D(lights,v+vec2(pixel.x*30.,0.)).rgb+texture2D(lights,v-vec2(pixel.x*30.,0.)).rgb;
+     streak+=texture2D(lights,v+vec2(pixel.x*72.,0.)).rgb+texture2D(lights,v-vec2(pixel.x*72.,0.)).rgb;
+     streak+=texture2D(lights,v+vec2(pixel.x*132.,0.)).rgb+texture2D(lights,v-vec2(pixel.x*132.,0.)).rgb;
+     c+=halo*(.21+.29*adapt)+streak*vec3(.55,.82,1.25)*(.05+.032*adapt);
+   }
+   vec3 cool=vec3(.86,.95,1.13);
+   vec3 warm=vec3(1.12,1.025,.92);
    float lum=dot(c,vec3(.2126,.7152,.0722));
    c*=mix(cool,warm,smoothstep(.044,.69,lum));
-   c=mix(vec3(lum),c,1.15);
+   c=mix(vec3(lum),c,1.2);
    if(weather>=0.){
      float shade=1.-smoothstep(.056,.443,lum);
      float grey=dot(c,vec3(.2126,.7152,.0722));
@@ -99,12 +115,25 @@ export function optics(renderer){
    gl_FragColor=vec4(max(c,.0),1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
+   // Display-referred print: filmic S-curve, steel-cyan shadows, warm
+   // highlights, richer colour and a soft lens vignette. Both the city and
+   // the workshop share this grade so the two cuts belong to one picture.
+   vec3 g=clamp(gl_FragColor.rgb,0.,1.);
+   g=g*g*(3.-2.*g)*.36+g*.64;
+   float luma=dot(g,vec3(.2126,.7152,.0722));
+   g=mix(g,g*vec3(.92,.985,1.09)+vec3(.006,.02,.04)*(1.-luma),smoothstep(.52,.0,luma)*.52);
+   g=mix(g,g*vec3(1.045,1.012,.955),smoothstep(.48,.96,luma)*.55);
+   float sat=dot(g,vec3(.2126,.7152,.0722));
+   g=mix(vec3(sat),g,1.17);
+   vec2 vq=v-.5;
+   float vig=length(vec2(vq.x*pixel.y/pixel.x,vq.y));
+   g*=1.-.3*smoothstep(.5,1.08,vig);
+   gl_FragColor.rgb=clamp(g,0.,1.);
    // Reuse the full-screen colour pass for crisp high-speed wind streaks.
    if(speedLines>.002){
-     vec2 q=v-.5;
-     float fade=smoothstep(.26,.61,length(q));
+     float fade=smoothstep(.26,.61,length(vq));
      if(fade>0.){
-       float ang=atan(q.x*pixel.y/pixel.x,q.y);
+       float ang=atan(vq.x*pixel.y/pixel.x,vq.y);
        float a=fract(ang*6.6845+cloudTime*1.35);
        float rays=1.-smoothstep(.0,.018,a);
        rays+=.9*(1.-smoothstep(.0,.015,abs(fract(ang*10.504-cloudTime*2.1)-.5)));
@@ -112,24 +141,39 @@ export function optics(renderer){
        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.84,.96,1.),.11*rays*fade*speedLines);
      }
    }
-   gl_FragColor.rgb+=.008*(fract(412.219*sin(dot(gl_FragCoord.xy,vec2(71.3,124.1))))-.5);
+   gl_FragColor.rgb+=.011*(fract(412.219*sin(dot(gl_FragCoord.xy,vec2(71.3,124.1))))-.5);
  }`})
  let w=0,h=0
- let clouds=2
- function configure(v){
+ let clouds=2,load=0,settings=null
+ function release(){
   const u=lens.uniforms
-  u.bloomOn.value=v.bloom;u.contactOn.value=v.occlusion
-  clouds=v.clouds;u.cloudsOn.value=clouds>0
-  const samples=Math.min(renderer.capabilities.maxSamples,v.aa)
-  if(main.samples!==samples){
-   main.dispose()
-   main.samples=samples
-  }
   if(!u.bloomOn.value&&!u.contactOn.value&&!clouds&&w>0){
    // Release large half-float buffers while using the direct-to-screen fast path.
    main.setSize(1,1);glow.setSize(1,1);ping.setSize(1,1)
    w=h=0
   }
+ }
+ function applyLoad(){
+  if(!settings)return
+  const u=lens.uniforms
+  u.bloomOn.value=settings.bloom;u.contactOn.value=settings.occlusion&&load<2
+  clouds=load>=1?0:settings.clouds;u.cloudsOn.value=clouds>0
+ }
+ function configure(v){
+  settings={bloom:v.bloom,occlusion:v.occlusion,clouds:v.clouds}
+  applyLoad()
+  const samples=Math.min(renderer.capabilities.maxSamples,v.aa)
+  if(main.samples!==samples){
+   main.dispose()
+   main.samples=samples
+  }
+  release()
+ }
+ // Adaptive controller: 1 drops the volumetric cloud pass, 2 also drops the
+ // depth-tap contact shadows. Bloom is user-facing and stays as configured.
+ function setLoad(level){
+  load=Math.max(0,Math.min(2,level|0))
+  applyLoad();release()
  }
  function pass(mat,target){
   quad.material=mat;renderer.setRenderTarget(target);renderer.render(full,eye)
@@ -155,6 +199,7 @@ export function optics(renderer){
   if(weather>=0){
     const climate=scene.userData.climate
     air.setup(camera,time,weather,w,h,climate,clouds)
+    u.mistTexel.value.set(1/air.target.width,1/air.target.height)
     u.rays.value.copy(air.mat.uniforms.rays.value)
     u.cloudTime.value=climate.clock.value
     u.sunDir.value.copy(climate.sunDir.value)
@@ -179,5 +224,5 @@ export function optics(renderer){
     pass(air.mat,air.target)
   }finally{renderer.setRenderTarget(prior)}
  }
- return {render,configure,warmClouds}
+ return {render,configure,warmClouds,setLoad}
 }

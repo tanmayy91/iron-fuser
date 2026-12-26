@@ -64,12 +64,12 @@ body.touch33 :is(#statistics,#settings32)::backdrop{backdrop-filter:none!importa
 #touch33 [data-touch="Pause"] span{display:none}
 #touch33 [data-touch^="@"]{background:linear-gradient(135deg,#244561de,#0c233add);border-color:#9bdffc9e}
 #touch33 :is([data-touch="Fire"],[data-touch="Laser"]){
- border-radius:50%;border-color:#ffdb91ba;background:linear-gradient(135deg,#5b402bd6,#211921de);
- box-shadow:0 0 0 2px #1c223756,inset 0 0 0 3px #ffcd7216
+ border-radius:50%;border-color:#ffc078c8;background:linear-gradient(135deg,#6a141cde,#1e0d12de);
+ box-shadow:0 0 0 2px #1c223756,inset 0 0 0 3px #ffb15c1e
 }
-#touch33 :is([data-touch="Fire"],[data-touch="Laser"],[data-touch="ShiftLeft"],[data-bank="skills"] [data-meter$="Skill"],[data-bank="nano"] [data-touch="Shift+Enter"]) svg{color:#ffd78a}
+#touch33 :is([data-touch="Fire"],[data-touch="Laser"],[data-touch="ShiftLeft"],[data-bank="skills"] [data-meter$="Skill"],[data-bank="nano"] [data-touch="Shift+Enter"]) svg{color:#ffd08a}
 #touch33 [data-bank="nano"] [data-touch="Shift+Enter"]{
- border-color:#ffbd52c8;background:linear-gradient(135deg,#5b3a24de,#211820de)
+ border-color:#f3b544cc;background:linear-gradient(135deg,#5e141bde,#1c1016de)
 }
 #touch33 [data-bank="skills"] :is([data-touch="Digit5"],[data-touch="Digit6"]) svg,#touch33 [data-bank="nano"] :is([data-touch="Digit9"],[data-touch="Enter"]) svg{color:#80eeff}
 #touch33 button.charged,#touch33 button.held{
