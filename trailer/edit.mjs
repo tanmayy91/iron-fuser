@@ -1,5 +1,6 @@
 // Assembles the finished trailer from the takes, cards and score.
 //   node trailer/edit.mjs            -> trailer/out/iron-fuser-trailer.mp4 (+ poster)
+//   TRAILER_EDL=./edl.gameplay.mjs node trailer/edit.mjs -> the raw gameplay trailer
 //   node trailer/edit.mjs --clean    rebuild intermediate clips too
 // Stages: 1) per-shot clips (2.39:1 inside 1920x1080, 24 fps), caption / title
 //             cards baked in on top
@@ -9,12 +10,19 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, existsSync, rmSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { OUT, TAKES, STILLS, FPS } from './lib.mjs'
-// TRAILER_EDL lets a smoke test swap in a short edit list (see edl.test.mjs).
-const { SHOTS, CARDS, FLASHES, TOTAL, W, H, PH, PY } = await import(process.env.TRAILER_EDL || './edl.mjs')
+// TRAILER_EDL lets a smoke test swap in a short edit list (see edl.test.mjs), and
+// points the editor at the raw gameplay EDL (edl.gameplay.mjs).
+const EDL = await import(process.env.TRAILER_EDL || './edl.mjs')
+const { SHOTS, CARDS, FLASHES, TOTAL, W, H, PH, PY } = EDL
+// Optional EDL fields: NAME (output basename), TAKES_DIR, SCORE, POSTER_AT.
+const NAME = EDL.NAME || 'iron-fuser-trailer'
+const TAKE_DIR = EDL.TAKES_DIR || TAKES
+const POSTER_AT = EDL.POSTER_AT ?? 1494
 
-const BUILD = join(OUT, 'build')
+const BUILD = join(OUT, NAME === 'iron-fuser-trailer' ? 'build' : 'build-' + NAME)
 const CARDS_DIR = join(OUT, 'cards')
-const FINAL = join(OUT, 'iron-fuser-trailer.mp4')
+const FINAL = join(OUT, NAME + '.mp4')
+const POSTER = join(OUT, NAME === 'iron-fuser-trailer' ? 'poster.jpg' : NAME + '-poster.jpg')
 const clean = process.argv.includes('--clean')
 const tc = f => (f / FPS).toFixed(3)
 
@@ -54,7 +62,7 @@ for (let i = 0; i < sorted.length; i++) {
     parts.push(`[0:v]${PIC},trim=end_frame=${s.dur},setpts=PTS-STARTPTS[m0]`)
   } else {
     // trim on decoded frame indexes so cuts are frame-exact regardless of keyframes
-    args.push('-i', join(TAKES, s.src + '.mp4'))
+    args.push('-i', join(TAKE_DIR, s.src + '.mp4'))
     parts.push(`[0:v]trim=start_frame=${s.from}:end_frame=${s.from + s.dur},setpts=PTS-STARTPTS,${PIC}[m0]`)
   }
   cards.forEach((c, k) => {
@@ -79,7 +87,7 @@ ff(['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', RAW])
 
 // ---- 3. finish ----------------------------------------------------------------
 {
-  const args = ['-i', RAW, '-i', join(OUT, 'score.wav'),
+  const args = ['-i', RAW, '-i', join(OUT, EDL.SCORE || 'score.wav'),
     '-f', 'lavfi', '-i', `color=c=0xf2f7ff:s=${W}x${H}:r=${FPS}:d=${tc(TOTAL)}`]
   const parts = []
   // Picture: light contrast lift, grain, vignette, fade from black, fade to black.
@@ -100,4 +108,4 @@ ff(['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', RAW])
 console.log('wrote', FINAL)
 
 // Poster frame from the title card.
-ff(['-ss', tc(Math.min(TOTAL - 30, 1494)), '-i', FINAL, '-frames:v', '1', '-q:v', '2', join(OUT, 'poster.jpg')])
+ff(['-ss', tc(Math.min(TOTAL - 30, POSTER_AT)), '-i', FINAL, '-frames:v', '1', '-q:v', '2', POSTER])

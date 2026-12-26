@@ -50,6 +50,15 @@ Browser tests use Playwright Core. Set `STEEL_BROWSER` to an absolute Chrome or 
 
 The supported suite is listed in [scripts/test.mjs](../scripts/test.mjs). Other scripts in `test/` include historical, version-specific benchmarks and capture tools. Some expect earlier builds or extra local fixtures. Outputs go to `artifacts/` for the supported browser suite.
 
+## Trailers
+
+`trailer/` renders two cuts of the game from the diagnostics build in `#capture` mode, where the real-time loop is off and `pilot.step()` draws each frame on demand. Outputs land in `trailer/out/`.
+
+- Film cut (2.39:1 inside 1080p, score, title cards): `node trailer/score.mjs` builds the soundtrack, `node trailer/capture.mjs` records the takes, then `node trailer/edit.mjs` assembles `iron-fuser-trailer.mp4`.
+- Raw gameplay cut (16:9 full frame, HUD on, 25 s): `node trailer/gameplay.mjs` records `gp_launch`, `gp_invade` and `gp_invade2` with the composited page snapshotted per frame, then `TRAILER_EDL=./edl.gameplay.mjs node trailer/edit.mjs` assembles `iron-fuser-gameplay.mp4`. `node trailer/gameplay.mjs preview gp_invade:80,120` renders single frames for composition checks without recording.
+
+`trailer/score.mjs` renders the 65 s score; the gameplay cut reuses its bars 9-16 and title hit, trimmed into `score-gameplay.wav`.
+
 ## Hosting
 
 For a static host, copy just `dist/AEGIS.html` to `index.html`. The game runs without the optional trailer. Keep `test/diagnostics.html` local. It exposes testing controls.

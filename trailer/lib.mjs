@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { spawn, execFileSync } from 'node:child_process'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url))
 export const OUT = join(ROOT, 'trailer/out')
@@ -112,4 +112,79 @@ export async function still(page, name) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', ppm, '-frames:v', '1', join(STILLS, name + '.png')])
   execFileSync('rm', ['-f', ppm])
   return join(STILLS, name + '.png')
+}
+
+// ---- gameplay takes ---------------------------------------------------------
+// Player-perspective footage keeps the HUD on screen, so a frame has to be the
+// composited page (canvas + DOM) rather than readPixels from the canvas. Frames
+// are snapshotted over CDP and piped to the encoder as JPEGs, and the renderer
+// runs at a lower internal resolution than the 2.39:1 takes.
+export const GTAKES = join(OUT, 'gameplay')
+export const GFRAMES = join(OUT, 'gameplay/preview')
+export const GW = 1280
+export const GH = 720
+
+export async function openGame({ resolution = 40 } = {}) {
+  const browser = await chromium.launch({
+    executablePath: CHROME, headless: true,
+    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+      '--enable-webgl', '--use-gl=angle', '--disable-dev-shm-usage', '--mute-audio', '--allow-file-access-from-files'],
+  })
+  const page = await browser.newPage({ viewport: { width: GW, height: GH }, deviceScaleFactor: 1 })
+  page.on('pageerror', e => console.log('PAGEERROR:', e.message))
+  await page.goto(pathToFileURL(join(ROOT, 'test/diagnostics.html')).href + '#capture')
+  await page.waitForFunction(() => window.pilot && document.body.dataset.mode !== 'boot', null, { timeout: 120000 })
+  await page.evaluate(look => {
+    // Keep the HUD; hide only menus, toasts and the cutscene overlay.
+    for (const sel of ['#cinema', '#overlay', '#notice', '#toast', '#flow', '#hover', '#menu']) {
+      const el = document.querySelector(sel)
+      if (el) el.style.display = 'none'
+    }
+    document.body.classList.remove('cinematic')
+    pilot.view.configure({ ...pilot.options.video, ...look })
+  }, { ...LOOK, resolution })
+  const cdp = await page.context().newCDPSession(page)
+  return { browser, page, cdp }
+}
+
+export function steps(page, frames, dt = 1 / FPS) {
+  return page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) pilot.step(dt) }, [frames, dt])
+}
+
+// One gameplay frame: event snippet, step, flush the GL draw, snapshot the page.
+export async function gameFrame(page, cdp, code, dt = 1 / FPS) {
+  await page.evaluate(([dt, code]) => {
+    if (code) (0, eval)(code)
+    pilot.step(dt)
+    const gl = document.getElementById('game').getContext('webgl2')
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  }, [dt, code])
+  const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, optimizeForSpeed: true })
+  return Buffer.from(shot.data, 'base64')
+}
+
+export async function recordGame(page, cdp, name, { frames, events = {}, dt = 1 / FPS }) {
+  mkdirSync(GTAKES, { recursive: true })
+  const file = join(GTAKES, name + '.mp4')
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error',
+    '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-',
+    '-c:v', 'libx264', '-preset', 'fast', '-crf', '14', '-pix_fmt', 'yuv420p', file],
+    { stdio: ['pipe', 'inherit', 'inherit'] })
+  const done = new Promise((resolve, reject) => ff.on('close', c => c ? reject(new Error('ffmpeg exited ' + c)) : resolve()))
+  const t0 = Date.now()
+  for (let i = 0; i < frames; i++) {
+    const buf = await gameFrame(page, cdp, events[i] || null, dt)
+    if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r))
+    if (i % 12 === 0) console.log(`  [${name}] ${i}/${frames} ${((Date.now() - t0) / 1000).toFixed(0)}s`)
+  }
+  ff.stdin.end()
+  await done
+  console.log(`  [${name}] done ${frames}f in ${((Date.now() - t0) / 1000).toFixed(0)}s`)
+  return file
+}
+
+export function writeFrame(file, buf) {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, buf)
+  return file
 }
