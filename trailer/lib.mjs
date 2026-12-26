@@ -116,22 +116,42 @@ export async function still(page, name) {
 
 // ---- gameplay takes ---------------------------------------------------------
 // Player-perspective footage keeps the HUD on screen, so a frame has to be the
-// composited page (canvas + DOM) rather than readPixels from the canvas. Frames
-// are snapshotted over CDP and piped to the encoder as JPEGs, and the renderer
-// runs at a lower internal resolution than the 2.39:1 takes.
-export const GTAKES = join(OUT, 'gameplay')
-export const GFRAMES = join(OUT, 'gameplay/preview')
-export const GW = 1280
-export const GH = 720
+// composited page (canvas + DOM) rather than readPixels from the canvas. The
+// master is the desktop Ultra preset at native 1920x1080: 100% render scale,
+// 4x MSAA, 3072 shadows, full reflections and clouds, contact shadows and bloom.
+// Frames are snapshotted over CDP as lossless PNGs.
+export const GTAKES = join(OUT, 'gameplay')            // takes encoded for edit.mjs
+export const GHQ = join(OUT, 'gameplay-hq')            // PNG frames of each take
+export const GFRAMES = join(OUT, 'gameplay/preview')   // single preview stills
+export const GW = 1920
+export const GH = 1080
 
-export async function openGame({ resolution = 40 } = {}) {
+export const ULTRA = {
+  resolution: 100, aa: 4, shadows: 3, reflections: 2, clouds: 2, occlusion: true,
+  bloom: true, adaptive: false, meter: false,
+}
+
+export async function openGame({ width = GW, height = GH, look = ULTRA, seed = 0x51ed270b } = {}) {
   const browser = await chromium.launch({
     executablePath: CHROME, headless: true,
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
       '--enable-webgl', '--use-gl=angle', '--disable-dev-shm-usage', '--mute-audio', '--allow-file-access-from-files'],
   })
-  const page = await browser.newPage({ viewport: { width: GW, height: GH }, deviceScaleFactor: 1 })
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
   page.on('pageerror', e => console.log('PAGEERROR:', e.message))
+  // A software renderer needs minutes per take, so capture is split across
+  // several sessions. Seeding Math.random before the page boots makes every
+  // session replay the same world: a resumed take matches a straight-through one.
+  await page.addInitScript(seed => {
+    let s = seed >>> 0
+    Math.random = () => {
+      s = (s + 0x6d2b79f5) >>> 0
+      let t = s
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }, seed)
   await page.goto(pathToFileURL(join(ROOT, 'test/diagnostics.html')).href + '#capture')
   await page.waitForFunction(() => window.pilot && document.body.dataset.mode !== 'boot', null, { timeout: 120000 })
   await page.evaluate(look => {
@@ -142,13 +162,28 @@ export async function openGame({ resolution = 40 } = {}) {
     }
     document.body.classList.remove('cinematic')
     pilot.view.configure({ ...pilot.options.video, ...look })
-  }, { ...LOOK, resolution })
+  }, look)
   const cdp = await page.context().newCDPSession(page)
   return { browser, page, cdp }
 }
 
 export function steps(page, frames, dt = 1 / FPS) {
   return page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) pilot.step(dt) }, [frames, dt])
+}
+
+// Stub or restore pilot.view.render: the simulation keeps advancing, nothing is drawn.
+export function stub(page, on = true) {
+  return page.evaluate(on => {
+    if (on) { if (!window.__render) { window.__render = pilot.view.render; pilot.view.render = () => {} } }
+    else if (window.__render) { pilot.view.render = window.__render; window.__render = null }
+  }, on)
+}
+
+export function stepStubbed(page, code, dt = 1 / FPS) {
+  return page.evaluate(([dt, code]) => {
+    if (code) (0, eval)(code)
+    pilot.step(dt)
+  }, [dt, code])
 }
 
 // One gameplay frame: event snippet, step, flush the GL draw, snapshot the page.
@@ -159,28 +194,8 @@ export async function gameFrame(page, cdp, code, dt = 1 / FPS) {
     const gl = document.getElementById('game').getContext('webgl2')
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
   }, [dt, code])
-  const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, optimizeForSpeed: true })
+  const shot = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })
   return Buffer.from(shot.data, 'base64')
-}
-
-export async function recordGame(page, cdp, name, { frames, events = {}, dt = 1 / FPS }) {
-  mkdirSync(GTAKES, { recursive: true })
-  const file = join(GTAKES, name + '.mp4')
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error',
-    '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'fast', '-crf', '14', '-pix_fmt', 'yuv420p', file],
-    { stdio: ['pipe', 'inherit', 'inherit'] })
-  const done = new Promise((resolve, reject) => ff.on('close', c => c ? reject(new Error('ffmpeg exited ' + c)) : resolve()))
-  const t0 = Date.now()
-  for (let i = 0; i < frames; i++) {
-    const buf = await gameFrame(page, cdp, events[i] || null, dt)
-    if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r))
-    if (i % 12 === 0) console.log(`  [${name}] ${i}/${frames} ${((Date.now() - t0) / 1000).toFixed(0)}s`)
-  }
-  ff.stdin.end()
-  await done
-  console.log(`  [${name}] done ${frames}f in ${((Date.now() - t0) / 1000).toFixed(0)}s`)
-  return file
 }
 
 export function writeFrame(file, buf) {

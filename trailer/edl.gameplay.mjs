@@ -13,6 +13,10 @@ export const NAME = 'iron-fuser-gameplay'
 export const TAKES_DIR = GTAKES
 export const SCORE = 'score-gameplay.wav'
 export const POSTER_AT = 252 // the dive on the shielded core tower
+// The gameplay cut is mastered from native 1080p Ultra frames, so the final
+// H.264 pass gets a higher bitrate than the film's.
+export const CRF = 15
+export const AAC = '320k'
 
 // gp_launch  gp_launch    tube 0-62, out over the skyline 62-110, city runs 190-250
 // gp_invade  gp_invade    invasion pass 0-70, dive on the core tower 72-132

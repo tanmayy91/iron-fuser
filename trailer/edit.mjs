@@ -14,10 +14,13 @@ import { OUT, TAKES, STILLS, FPS } from './lib.mjs'
 // points the editor at the raw gameplay EDL (edl.gameplay.mjs).
 const EDL = await import(process.env.TRAILER_EDL || './edl.mjs')
 const { SHOTS, CARDS, FLASHES, TOTAL, W, H, PH, PY } = EDL
-// Optional EDL fields: NAME (output basename), TAKES_DIR, SCORE, POSTER_AT.
+// Optional EDL fields: NAME (output basename), TAKES_DIR, SCORE, POSTER_AT,
+// CRF and AAC (master encode quality).
 const NAME = EDL.NAME || 'iron-fuser-trailer'
 const TAKE_DIR = EDL.TAKES_DIR || TAKES
 const POSTER_AT = EDL.POSTER_AT ?? 1494
+const CRF = EDL.CRF ?? 19
+const AAC = EDL.AAC || '256k'
 
 const BUILD = join(OUT, NAME === 'iron-fuser-trailer' ? 'build' : 'build-' + NAME)
 const CARDS_DIR = join(OUT, 'cards')
@@ -101,8 +104,8 @@ ff(['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', RAW])
   parts.push(`[${v}]format=yuv420p[vout]`)
   parts.push(`[1:a]loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st=${tc(TOTAL - 14)}:d=0.55[aout]`)
   args.push('-filter_complex', parts.join(';'), '-map', '[vout]', '-map', '[aout]',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-profile:v', 'high', '-level', '4.2', '-pix_fmt', 'yuv420p', '-g', '48',
-    '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', '-shortest', '-t', tc(TOTAL), FINAL)
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', String(CRF), '-profile:v', 'high', '-level', '4.2', '-pix_fmt', 'yuv420p', '-g', '48',
+    '-c:a', 'aac', '-b:a', AAC, '-ar', '48000', '-movflags', '+faststart', '-shortest', '-t', tc(TOTAL), FINAL)
   ff(args)
 }
 console.log('wrote', FINAL)
