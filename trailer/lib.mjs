@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { spawn, execFileSync } from 'node:child_process'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url))
 export const OUT = join(ROOT, 'trailer/out')
@@ -112,4 +112,94 @@ export async function still(page, name) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', ppm, '-frames:v', '1', join(STILLS, name + '.png')])
   execFileSync('rm', ['-f', ppm])
   return join(STILLS, name + '.png')
+}
+
+// ---- gameplay takes ---------------------------------------------------------
+// Player-perspective footage keeps the HUD on screen, so a frame has to be the
+// composited page (canvas + DOM) rather than readPixels from the canvas. The
+// master is the desktop Ultra preset at native 1920x1080: 100% render scale,
+// 4x MSAA, 3072 shadows, full reflections and clouds, contact shadows and bloom.
+// Frames are snapshotted over CDP as lossless PNGs.
+export const GTAKES = join(OUT, 'gameplay')            // takes encoded for edit.mjs
+export const GHQ = join(OUT, 'gameplay-hq')            // PNG frames of each take
+export const GFRAMES = join(OUT, 'gameplay/preview')   // single preview stills
+export const GW = 1920
+export const GH = 1080
+
+export const ULTRA = {
+  resolution: 100, aa: 4, shadows: 3, reflections: 2, clouds: 2, occlusion: true,
+  bloom: true, adaptive: false, meter: false,
+}
+
+export async function openGame({ width = GW, height = GH, look = ULTRA, seed = 0x51ed270b } = {}) {
+  const browser = await chromium.launch({
+    executablePath: CHROME, headless: true,
+    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+      '--enable-webgl', '--use-gl=angle', '--disable-dev-shm-usage', '--mute-audio', '--allow-file-access-from-files'],
+  })
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
+  page.on('pageerror', e => console.log('PAGEERROR:', e.message))
+  // A software renderer needs minutes per take, so capture is split across
+  // several sessions. Seeding Math.random before the page boots makes every
+  // session replay the same world: a resumed take matches a straight-through one.
+  await page.addInitScript(seed => {
+    let s = seed >>> 0
+    Math.random = () => {
+      s = (s + 0x6d2b79f5) >>> 0
+      let t = s
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }, seed)
+  await page.goto(pathToFileURL(join(ROOT, 'test/diagnostics.html')).href + '#capture')
+  await page.waitForFunction(() => window.pilot && document.body.dataset.mode !== 'boot', null, { timeout: 120000 })
+  await page.evaluate(look => {
+    // Keep the HUD; hide only menus, toasts and the cutscene overlay.
+    for (const sel of ['#cinema', '#overlay', '#notice', '#toast', '#flow', '#hover', '#menu']) {
+      const el = document.querySelector(sel)
+      if (el) el.style.display = 'none'
+    }
+    document.body.classList.remove('cinematic')
+    pilot.view.configure({ ...pilot.options.video, ...look })
+  }, look)
+  const cdp = await page.context().newCDPSession(page)
+  return { browser, page, cdp }
+}
+
+export function steps(page, frames, dt = 1 / FPS) {
+  return page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) pilot.step(dt) }, [frames, dt])
+}
+
+// Stub or restore pilot.view.render: the simulation keeps advancing, nothing is drawn.
+export function stub(page, on = true) {
+  return page.evaluate(on => {
+    if (on) { if (!window.__render) { window.__render = pilot.view.render; pilot.view.render = () => {} } }
+    else if (window.__render) { pilot.view.render = window.__render; window.__render = null }
+  }, on)
+}
+
+export function stepStubbed(page, code, dt = 1 / FPS) {
+  return page.evaluate(([dt, code]) => {
+    if (code) (0, eval)(code)
+    pilot.step(dt)
+  }, [dt, code])
+}
+
+// One gameplay frame: event snippet, step, flush the GL draw, snapshot the page.
+export async function gameFrame(page, cdp, code, dt = 1 / FPS) {
+  await page.evaluate(([dt, code]) => {
+    if (code) (0, eval)(code)
+    pilot.step(dt)
+    const gl = document.getElementById('game').getContext('webgl2')
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  }, [dt, code])
+  const shot = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })
+  return Buffer.from(shot.data, 'base64')
+}
+
+export function writeFrame(file, buf) {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, buf)
+  return file
 }
