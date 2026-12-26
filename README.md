@@ -138,6 +138,8 @@ Run `npm test` for simulation checks and `npm run test:browser` for browser test
 
 ## Credits
 
+[![Iron Fuser credits screen](docs/media/credits.jpg)](CREDITS.md)
+
 **[AEGIS](https://github.com/Mnilax/aegis) by [Mnilax](https://x.com/mnilax)**
 
 You can use, modify and sell the original code and models under the [AEGIS Attribution License](LICENSE). Keep the license with distributed files and credit the project and author with both links in your Credits and any end titles. See [the ready-to-copy credit and third-party notices](CREDITS.md).
