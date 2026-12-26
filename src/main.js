@@ -2093,4 +2093,11 @@ async function launch(){
   look(a,b){yaw=a;pitch=b}, fire(on){shootButton(0,!!on)}, setFly(v){flying=v},state:()=>({mode,suit,cinematic:cinema.active,cinema:cinema.id,cinemaTime:cinema.time,chain:flow.chain,overdrive:flow.overdrive,score:flow.score,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,load,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
  if(!stepping)requestAnimationFrame(frame)
 }
-launch()
+function startupFailed(error){
+ console.error('Iron Fuser failed to start:',error)
+ const progress=document.querySelector('.boot-progress-wrap'),card=by('bootError')
+ if(progress)progress.hidden=true
+ if(card)card.hidden=false
+ by('bootRetry')?.addEventListener('click',()=>location.reload())
+}
+launch().catch(startupFailed)

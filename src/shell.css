@@ -162,6 +162,28 @@ body:not([data-mode=boot]) #bootScreen{
 }
 #bootLabel{color:rgba(222,236,250,0.85)}
 #bootPct{color:var(--vs-amber);font-weight:700}
+#bootError{
+  position:relative;z-index:2;
+  width:min(420px,100%);margin-top:clamp(18px,3.2vh,30px);
+  padding:clamp(18px,3vh,26px) clamp(18px,3vw,28px) clamp(20px,3.2vh,28px);
+  text-align:center;
+  background:var(--vs-glass-strong);border:1px solid var(--vs-line-strong);
+  clip-path:var(--vs-cut);box-shadow:0 24px 60px rgba(0,0,0,0.55);
+}
+#bootError h2{
+  margin:0 0 8px;
+  font:800 clamp(21px,3.2vh,28px)/1.05 Display,Impact,sans-serif;
+  font-style:italic;letter-spacing:.03em;text-transform:uppercase;color:var(--vs-ink);
+}
+#bootError p{margin:0 0 clamp(16px,2.6vh,22px);font:500 13px/1.55 Type,Arial,sans-serif;letter-spacing:.01em;color:var(--vs-muted)}
+#bootRetry{
+  margin:0 auto;padding:11px 32px;border:0;clip-path:var(--vs-cut-sm);
+  background:var(--vs-sunset);color:#170a09;
+  font:800 14px/1 Display,Impact,sans-serif;font-style:italic;letter-spacing:.1em;text-transform:uppercase;
+  transition:filter .16s,transform .14s var(--vs-ease);
+}
+#bootRetry:is(:hover,:focus-visible){filter:brightness(1.08);transform:translateY(-1px)}
+#bootRetry:active{transform:scale(.97)}
 
 /* ==========================================================================
    2. WEBGL LOST FALLBACK
@@ -282,13 +304,16 @@ body[data-mode=pause] #menu{
 /* ==========================================================================
    5. LEFT AAA TACTICAL BUTTON RAIL (Chamfered Plates + Mode Accent Rails)
    ========================================================================== */
+/* Stay transform-free: a transform here would become the containing block for
+   the fixed .stats spec sheet and drag it back over the mission buttons. */
 #menu .intro{
   position:absolute;left:var(--vs-pad-x);
-  top:50%;transform:translateY(-50%);
+  top:0;bottom:0;transform:none;justify-content:center;
   width:clamp(228px,23vw,324px);
   display:flex;flex-direction:column;align-items:stretch;
-  z-index:4;pointer-events:auto;
+  z-index:4;pointer-events:none;
 }
+#menu .intro>*{pointer-events:auto}
 #menu h1{
   width:clamp(180px,19vw,278px);
   margin:0 0 clamp(14px,2.4vh,26px);
@@ -594,7 +619,7 @@ body[data-mode=home].overview #menu .picker{
 /* Stage drag region & whisper hint */
 #inspect{position:absolute;inset:0 0 0 28%;cursor:grab;touch-action:none;z-index:2}
 .orbit-hint{
-  position:absolute;right:var(--vs-pad-x);top:calc(var(--vs-pad-y) + 46px);
+  position:absolute;right:var(--vs-pad-x);top:calc(var(--vs-pad-y) + 54px);
   font:600 10px/1 Type,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;
   color:rgba(222,236,250,0.42);pointer-events:none;
 }
@@ -805,13 +830,13 @@ body.overview #menu #equipArmor kbd{
   :root{--vs-pad-x:16px;--vs-pad-y:12px}
   #menu .brand span{display:none}
   #menu .intro{
-    inset:56px 16px 58px 16px;transform:none;width:auto;
+    inset:56px 16px 58px 16px;transform:none;width:auto;height:auto;
     justify-content:flex-end;pointer-events:none;
   }
   #menu .intro>*{pointer-events:auto}
   #menu h1{width:146px;margin:0 auto auto}
   #menu .intro .actions{
-    position:static;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;
+    position:static;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;transform:none;
   }
   #menu .intro .actions #start{grid-column:1 / -1;margin-bottom:2px}
   #menu .intro .actions #pier{grid-column:1 / -1}
@@ -828,8 +853,10 @@ body.overview #menu #equipArmor kbd{
   #menu #hangarSwitch{position:static;width:auto;flex:1}
   #menu #hangarSwitch #gallery{height:34px;font-size:12px}
   #rosterToggle{height:34px}
+  /* Sits just above the action grid: bottom inset + hangar row + actions (start + 3 rows) + gap. */
   body[data-mode=home] #menu .picker{
-    left:16px;right:16px;top:auto;bottom:276px;transform:none;justify-content:space-between;
+    left:16px;right:16px;top:auto;transform:none;justify-content:space-between;
+    bottom:calc(58px + 34px + 6px + clamp(50px,7vh,62px) + 134px + 12px);
   }
   body[data-mode=home].overview #menu .picker{
     left:50%;right:auto;top:auto;bottom:56px;transform:translateX(-50%);
